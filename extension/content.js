@@ -1,5 +1,5 @@
 const HOME = 'http://127.0.0.1:8137/home';
-const LOCAL = { version: '2.4.6', emoji: '🦋' };
+const LOCAL = { version: '2.4.7', emoji: '🐝' };
 const REMOTE = 'https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main/version.json';
 
 const icon = (paths, size = 17, width = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -109,7 +109,7 @@ root.innerHTML = `
       <button class="qh-dot dark" data-do="theme" data-v="dark" title="Dark"></button></div>`)}
     ${row('Tint', '<input type="range" min="0" max="360" data-set="hue">')}
     ${row('Screen sleep', `<select data-set="sleep">${SLEEP.map(s => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select>`)}
-    ${row('Scroll like a Mac', toggle('pref', 'natural'))}
+    ${row('Trackpad like a Mac', toggle('pref', 'natural'))}
     ${row('Tap to click', toggle('pref', 'tap'))}
     ${row('Pointer speed', '<input type="range" min="-1" max="1" step="0.1" data-set="speed">')}
   </div>`)}

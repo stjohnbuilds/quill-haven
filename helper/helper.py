@@ -122,9 +122,10 @@ def set_prefs(new):
         json.dump(prefs, f)
     os.replace(PREFS + ".tmp", PREFS)
     for device in run("xinput", "list", "--id-only")[1].split():
-        for name, value in (("Natural Scrolling Enabled", int(prefs["natural"])),
-                            ("Tapping Enabled", int(prefs["tap"])), ("Accel Speed", prefs["speed"])):
-            run("xinput", "set-prop", device, "libinput " + name, str(value))
+        for name, *values in (("Natural Scrolling Enabled", int(prefs["natural"])),
+                              ("Click Method Enabled", int(not prefs["natural"]), int(prefs["natural"])),
+                              ("Tapping Enabled", int(prefs["tap"])), ("Accel Speed", prefs["speed"])):
+            run("xinput", "set-prop", device, "libinput " + name, *map(str, values))
 
 
 def set_brightness(percent):
