@@ -11,7 +11,7 @@ pgrep -f unclutter >/dev/null || unclutter -idle 2 -root &
 
 pgrep -f run-helper.sh >/dev/null || "$HOME/.local/share/quill-haven/run-helper.sh" &
 
-pgrep -x xfwm4 >/dev/null || xfwm4 &
+pgrep -x xfwm4 >/dev/null || xfwm4 --compositor=off &
 
 pgrep -x xfsettingsd >/dev/null || xfsettingsd &
 
@@ -49,27 +49,22 @@ else
   done
 fi
 
-while true; do
-  for d in "$HOME/.quill-profile"/*/"Service Worker" "$HOME/.quill-profile"/*/"Code Cache"; do
-    [ -d "$d" ] && rm -rf "$d"
-  done
-  if is_online; then
-    TARGET="$HOME_URL"
-  elif [ -f "$OFFLINE_PAGE" ]; then
-    TARGET="file://$OFFLINE_PAGE"
-  else
-    TARGET="$HOME_URL"
-  fi
-  "$BROWSER" \
-    --kiosk \
-    --start-fullscreen \
-    $SIZE_FLAGS \
-    $EXT_FLAGS \
-    --user-data-dir="$HOME/.quill-profile" \
-    --no-first-run --noerrdialogs --disable-infobars \
-    --disable-session-crashed-bubble \
-    --disable-features=TranslateUI,LocalNetworkAccessChecks \
-    --overscroll-history-navigation=1 \
-    "$TARGET"
-  sleep 2
+for d in "$HOME/.quill-profile"/*/"Service Worker" "$HOME/.quill-profile"/*/"Code Cache"; do
+  [ -d "$d" ] && rm -rf "$d"
 done
+TARGET="$HOME_URL"
+if ! is_online && [ -f "$OFFLINE_PAGE" ]; then TARGET="file://$OFFLINE_PAGE"; fi
+"$BROWSER" \
+  --kiosk \
+  --start-fullscreen \
+  $SIZE_FLAGS \
+  $EXT_FLAGS \
+  --user-data-dir="$HOME/.quill-profile" \
+  --no-first-run --noerrdialogs --disable-infobars \
+  --disable-session-crashed-bubble \
+  --disable-features=TranslateUI,LocalNetworkAccessChecks \
+  --overscroll-history-navigation=1 \
+  --disable-pinch \
+  "$TARGET"
+sleep 2
+exec bash "$HOME/.local/share/quill-haven/launch-home.sh"

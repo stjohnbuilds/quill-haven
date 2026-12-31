@@ -121,8 +121,10 @@ function isAllowed(host) {
 
 function sendHome(tabId, host) {
   try { chrome.storage.local.set({ 'qh-blocked-at': host || '1' }); } catch (e) {}
-  if (state.homeUrl) { try { chrome.tabs.update(tabId, { url: state.homeUrl }); return; } catch (e) {} }
-  try { fetch(HELPER + '/go-home', { method: 'POST' }).catch(function () {}); } catch (e) {}
+  chrome.tabs.query({}, function (tabs) {
+    if (tabs.length > 1) chrome.tabs.remove(tabId);
+    else chrome.tabs.update(tabId, { url: HOME_URL });
+  });
 }
 
 function guardHost(tabId, host) {
@@ -170,3 +172,7 @@ if (chrome.idle && chrome.idle.setDetectionInterval) {
     if (s === 'idle' && idleSecs > 0) fetch(HELPER + '/screen-off', { method: 'POST' }).catch(function () {});
   });
 }
+
+chrome.tabs.onZoomChange.addListener(function (z) {
+  if (z.newZoomFactor !== 1) chrome.tabs.setZoom(z.tabId, 1);
+});

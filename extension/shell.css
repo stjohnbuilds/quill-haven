@@ -1,7 +1,7 @@
 :host {
   --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --text-strong: #595254; --text-soft: #6b5f6e; --text-muted: #a893b0;
-  --bar-bg: rgba(255,255,255,0.55); --bar-border: rgba(255,255,255,0.55);
+  --bar-bg: rgba(255,255,255,0.92); --bar-border: rgba(255,255,255,0.55);
   --panel-bg: #ffffff; --card-border: rgba(147,128,159,0.12); --row-hover: rgba(147,128,159,0.06);
   --accent: #c9a0e0; --accent-strong: #8a6f9e;
   --r-card: 16px; --r-icon: 14px;
@@ -10,7 +10,7 @@
 :host(.theme-wood)  { --bar-bg: rgba(252,251,249,0.62); --accent: #897e72; --accent-strong: #675e54; }
 :host(.theme-slate) { --bar-bg: rgba(250,250,252,0.62); --accent: #8c919b; --accent-strong: #6b7079; }
 :host(.theme-dark)  { --text-strong: #d8cce0; --text-soft: #a898b0; --text-muted: #887898;
-  --bar-bg: rgba(30,26,40,0.72); --bar-border: rgba(255,255,255,0.08); --panel-bg: rgba(30,26,40,0.98);
+  --bar-bg: rgba(30,26,40,0.94); --bar-border: rgba(255,255,255,0.08); --panel-bg: rgba(30,26,40,0.98);
   --card-border: rgba(255,255,255,0.09); --row-hover: rgba(255,255,255,0.06); --accent: #c9a0e0; --accent-strong: #b083e0; }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -21,8 +21,7 @@
 .qh-bar {
   position: fixed; top: 8px; right: 10px; display: flex; align-items: center; gap: 2px;
   height: 34px; padding: 0 6px 0 8px; font-size: 12px; color: var(--text-soft);
-  background: var(--bar-bg); border: 1px solid var(--bar-border); border-radius: 18px;
-  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: 0 6px 20px rgba(0,0,0,0.10);
+  background: var(--bar-bg); border: 1px solid var(--bar-border); border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,0.10);
 }
 .qh-grip { display: inline-flex; align-items: center; color: var(--text-muted); opacity: 0.55; cursor: grab; padding: 0 1px; margin-right: 1px; touch-action: none; -webkit-user-select: none; user-select: none; }
 .qh-grip:hover { opacity: 0.9; }
@@ -31,7 +30,7 @@
 .qh-icon:hover { background: var(--row-hover); color: var(--text-soft); }
 .qh-version { font-size: 14px; line-height: 1; position: relative; }
 .qh-version .qh-emoji { display: inline-block; }
-.qh-version.has-update .qh-emoji { animation: qh-pulse 1.6s ease-in-out infinite; }
+.qh-version.has-update .qh-emoji { animation: qh-pulse 1.6s ease-in-out 5; }
 .qh-version.has-update::after { content: ''; position: absolute; top: 1px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: #e0795a; box-shadow: 0 0 0 2px var(--bar-bg); }
 @keyframes qh-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 .qh-batt-pct { font-size: 11px; color: var(--text-muted); margin: 0 2px 0 -3px; font-variant-numeric: tabular-nums; }
@@ -40,8 +39,7 @@
 .qh-dock-btn {
   position: fixed; bottom: 18px; right: 18px; width: 50px; height: 50px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: var(--bar-bg); border: 1px solid var(--bar-border); color: var(--text-soft); cursor: pointer;
-  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: 0 8px 24px rgba(0,0,0,0.14); transition: transform 0.15s ease;
+  background: var(--bar-bg); border: 1px solid var(--bar-border); color: var(--text-soft); cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.14); transition: transform 0.15s ease;
 }
 .qh-dock-btn:hover { transform: translateY(-2px); }
 .qh-dock-panel {
@@ -61,7 +59,7 @@
 .qh-dock-sep { height: 1px; width: 30px; background: var(--row-hover); margin: 6px auto; }
 .qh-home-icon { background: linear-gradient(145deg, #dfeede, #bcd9bc); }
 
-.qh-overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,0.22); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.qh-overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,0.22); }
 .qh-overlay.open { display: flex; animation: qh-fade 0.15s ease; }
 @keyframes qh-fade { from { opacity: 0; } to { opacity: 1; } }
 .qh-card { width: 100%; max-width: 520px; max-height: calc(100vh - 120px); display: flex; flex-direction: column; overflow-y: auto; background: var(--panel-bg); border: 1px solid var(--card-border); border-radius: var(--r-card); box-shadow: 0 24px 60px rgba(0,0,0,0.28); animation: qh-scale 0.16s ease; }
