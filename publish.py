@@ -16,3 +16,7 @@ def sha(path):
 with open("helper/helper-manifest.json", "w") as f:
     json.dump({"version": VERSION, "sha256": sha("helper/helper.py"),
                "extras": [{"name": n, "src": s, "sha256": sha(s)} for n, s in FILES]}, f, indent=2)
+
+with open("helper/device-manifest.json", "w") as f:
+    json.dump({"version": "4", "files": [{"name": "01-quillhaven.conf", "mode": "644",
+               "dest": "/etc/tlp.d/01-quillhaven.conf", "sha256": sha("helper/01-quillhaven.conf")}]}, f, indent=2)

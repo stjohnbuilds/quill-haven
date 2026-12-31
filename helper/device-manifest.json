@@ -1,0 +1,11 @@
+{
+  "version": "4",
+  "files": [
+    {
+      "name": "01-quillhaven.conf",
+      "mode": "644",
+      "dest": "/etc/tlp.d/01-quillhaven.conf",
+      "sha256": "1fb6efc9aea67276426dc06aaf9ef137d62052ac7a1d89cb79816e794250ae5d"
+    }
+  ]
+}

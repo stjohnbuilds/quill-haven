@@ -49,7 +49,7 @@ else
   done
 fi
 
-for d in "$HOME/.quill-profile"/*/"Service Worker" "$HOME/.quill-profile"/*/"Code Cache"; do
+for d in "$HOME/.quill-profile"/*/"Service Worker"; do
   [ -d "$d" ] && rm -rf "$d"
 done
 TARGET="$HOME_URL"

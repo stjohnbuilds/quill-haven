@@ -15,7 +15,7 @@
     {
       "name": "launch-home.sh",
       "src": "helper/launch-home.sh",
-      "sha256": "c193fd2862375abc229cbe3ec9390ca76f8d25051e48f2da5a5a2074192f1cb2"
+      "sha256": "9bad95fb5e9315a631c6355ac54269616588d2b4b8fd7a676862bfaa38b145ba"
     },
     {
       "name": "run-helper.sh",
@@ -35,12 +35,12 @@
     {
       "name": "extension/content.js",
       "src": "extension/content.js",
-      "sha256": "d279435c7a7449e0054304ba7726b2aafe45ffffbe47c8832b46f63813e4c092"
+      "sha256": "b6514cd2d7592414ba32c9293cb104407607d1b6b2023c733debba6bfc78d980"
     },
     {
       "name": "extension/manifest.json",
       "src": "extension/manifest.json",
-      "sha256": "98df2da4563395056aa348839e9fcecc563e2ec865c3e81e463885e04f53aa03"
+      "sha256": "7f9a472abbe0d87aca0a384b4c557fbd86101aa35626c8cac6a2aac249ced223"
     },
     {
       "name": "extension/shell.css",
