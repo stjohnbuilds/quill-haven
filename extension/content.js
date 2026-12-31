@@ -1,5 +1,5 @@
 const HOME = 'http://127.0.0.1:8137/home';
-const LOCAL = { version: '2.4.8', emoji: '🐚' };
+const LOCAL = { version: '2.4.9', emoji: '🍄' };
 const REMOTE = 'https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main/version.json';
 
 const icon = (paths, size = 17, width = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -188,15 +188,21 @@ function placeBar(position) {
   bar.style.right = clamp(position.right, innerWidth - bar.offsetWidth);
   bar.style.top = clamp(position.top, innerHeight - bar.offsetHeight);
 }
-$('.qh-grip').addEventListener('pointerdown', down => {
-  const bar = $('.qh-bar'), grip = down.currentTarget, start = bar.getBoundingClientRect();
+$('.qh-bar').addEventListener('pointerdown', down => {
+  const bar = $('.qh-bar'), start = bar.getBoundingClientRect(), drag = new AbortController();
   const right = innerWidth - start.right + down.clientX, top = start.top - down.clientY;
-  grip.setPointerCapture(down.pointerId);
-  grip.onpointermove = e => placeBar({ right: Math.max(4, right - e.clientX), top: top + e.clientY });
-  grip.onlostpointercapture = () => {
-    grip.onpointermove = null;
+  addEventListener('pointermove', e => {
+    if (!bar.hasPointerCapture(e.pointerId)) {
+      if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 5) return;
+      bar.setPointerCapture(e.pointerId);
+    }
+    placeBar({ right: Math.max(4, right - e.clientX), top: top + e.clientY });
+  }, { signal: drag.signal });
+  addEventListener('pointerup', e => {
+    drag.abort();
+    if (!bar.hasPointerCapture(e.pointerId)) return;
     save('qh-bar-pos', { right: parseFloat(getComputedStyle(bar).right), top: parseFloat(getComputedStyle(bar).top) });
-  };
+  }, { signal: drag.signal });
 });
 
 function tick() {

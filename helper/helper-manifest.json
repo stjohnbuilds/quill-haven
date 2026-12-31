@@ -1,5 +1,5 @@
 {
-  "version": "2.4.8",
+  "version": "2.4.9",
   "sha256": "8553920485627ce7233cf1c5072c1b04d56a8a53cb881781c4ed9ec618f20f20",
   "extras": [
     {
@@ -25,7 +25,7 @@
     {
       "name": "extension/content.js",
       "src": "extension/content.js",
-      "sha256": "dbe20d657f7f80f6c30638e7ec3590afc0ccda8951b0a18d718d666f083db432"
+      "sha256": "e1fc1c0fdfcc7608c297b8502a55139037e24fa6a27a15a9b6085854b8c769a5"
     },
     {
       "name": "extension/logo.woff2",
@@ -35,12 +35,12 @@
     {
       "name": "extension/manifest.json",
       "src": "extension/manifest.json",
-      "sha256": "8a2bd30af5c56ad2f639275841e027ba299f06f8bdec45b1728594148a5f0932"
+      "sha256": "6c8901685cbad479bb7e8ceaaa771840f4410e16a3b4ba175b997136dbd6b72f"
     },
     {
       "name": "extension/shell.css",
       "src": "extension/shell.css",
-      "sha256": "f6170beca28e93d0e4426630a623119d9a07334ba60d78283a8d4c6576bee50d"
+      "sha256": "3182dea72e2a3da1c9d910a9f5d280cba2cbb91fc2e77e19890b58793a983c55"
     }
   ]
 }

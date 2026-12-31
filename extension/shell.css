@@ -18,13 +18,12 @@ button, select, input[type="range"], .qh-slider, .qh-wifi-row { cursor: pointer;
 .qh-bar, .qh-dock-btn, .qh-dock-panel, .qh-overlay { pointer-events: auto; }
 
 .qh-bar {
-  position: fixed; top: 8px; right: 10px; display: flex; align-items: center; gap: 0;
+  position: fixed; top: 8px; right: 10px; display: flex; align-items: center; gap: 0; cursor: grab; touch-action: none; user-select: none;
   height: 24px; padding: 0 2px 0 4px; font-size: 11px; color: var(--text-soft);
   background: var(--bar-bg); border: 1px solid var(--bar-border); border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,0.10);
 }
-.qh-grip { display: inline-flex; align-items: center; color: var(--text-muted); opacity: 0.55; cursor: grab; padding: 0 1px; margin-right: 1px; touch-action: none; -webkit-user-select: none; user-select: none; }
-.qh-grip:hover { opacity: 0.9; }
-.qh-grip:active { cursor: grabbing; }
+.qh-grip { display: inline-flex; align-items: center; color: var(--text-muted); opacity: 0.55; padding: 0 1px; margin-right: 1px; }
+.qh-bar:active { cursor: grabbing; }
 .qh-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); padding: 4px 6px; border-radius: 7px; transition: background 0.15s, color 0.15s; }
 .qh-bar .qh-icon { padding: 2px 4px; }
 .qh-bar svg { height: 12px; }
