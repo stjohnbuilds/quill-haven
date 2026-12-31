@@ -19,9 +19,9 @@ Built for: Surface Laptop Go, Core i5-1035G1, 8 GB.
 
 - `extension/`: the bar, app menu, settings and website lock
 - `helper/`: start screen, Wi-Fi, power and updates
-- `system/`: laptop settings (login and site rules)
+- `system/`: laptop settings (login and recovery)
 - `version.json`: the version the laptop checks for
 
 ## Release an update
 
-Change the version and emoji in `version.json` and `extension/content.js`, and the version in `extension/manifest.json`. If `helper/helper.py` changed, raise `VERSION` in `publish.py`. If `helper/01-quillhaven.conf` changed, raise the device version there too. Run `python3 publish.py`, then push.
+Change the version and emoji in `version.json` and `extension/content.js`, and the version in `extension/manifest.json`. If `helper/helper.py` changed, raise `VERSION` in `publish.py`. If `helper/01-quillhaven.conf` or `helper/quill-haven.json` changed, raise the device version there too. Run `python3 publish.py`, then push.

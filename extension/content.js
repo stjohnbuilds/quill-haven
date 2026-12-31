@@ -6,7 +6,6 @@
   var THEMES = ['purple', 'wood', 'slate', 'dark'];
   var THEME_LABELS = { purple: 'Light', wood: 'Wood', slate: 'Grey', dark: 'Dark' };
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var REGIONS = [['', 'Auto (device)'], ['Europe/London', 'London'], ['America/New_York', 'New York'], ['America/Los_Angeles', 'Los Angeles'], ['Australia/Sydney', 'Sydney']];
   var SWATCHES = [['#f7cfe6', '#eeb1cf'], ['#d9c2f5', '#b083e0'], ['#dfeede', '#bcd9bc'], ['#c4d4f7', '#a0bcee'], ['#f7ddc6', '#eebfa0'], ['#c2e8e0', '#8fd6c9'], ['#f7c6c6', '#ec9b9b'], ['#f6e6b8', '#e7cf86'], ['#c9efd6', '#9bdcb0'], ['#bfe3f5', '#8ec9ea'], ['#cfc4f0', '#a98fe0'], ['#dadae4', '#b3b3c2']];
 
@@ -20,7 +19,7 @@
     { id: 'note', svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>' }
   ];
 
-  var LOCAL = { version: '2.4.4', emoji: '🌙' };
+  var LOCAL = { version: '2.4.5', emoji: '🍓' };
   var REMOTE_VERSION_URL = 'https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main/version.json';
 
   var DELIVERY_CONTENT_URL = 'https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main/extension/content.js';
@@ -152,6 +151,7 @@
           '<button class="qh-pwr click" data-act="sleep" title="Sleep">' + I.sleep + '<span>Sleep</span></button>' +
           '<button class="qh-pwr click" data-act="restart" title="Restart">' + I.restart + '<span>Restart</span></button>' +
           '<button class="qh-pwr click danger" data-act="poweroff" title="Power off">' + I.poweroff + '<span>Off</span></button>' +
+          '<button class="qh-pwr click" data-act="system" title="Heat and battery">' + I.battery + '<span>System</span></button>' +
         '</div>' +
       '</div>' +
       '<div class="qh-foot">Quill Haven ' + esc(LOCAL.version) + ' ' + LOCAL.emoji + '</div>' +
@@ -188,6 +188,11 @@
           '<button class="qh-btn-save qh-confirm-yes">Confirm</button>' +
         '</div>' +
       '</div>' +
+    '</div></div>' +
+
+    '<div class="qh-overlay" data-ov="system"><div class="qh-card qh-card-sm">' +
+      '<div class="qh-head"><div class="qh-title">System</div><button class="qh-close" data-close="system">&#x2715;</button></div>' +
+      '<div class="qh-group qh-system"></div>' +
     '</div></div>' +
 
     '<div class="qh-overlay" data-ov="wifi"><div class="qh-card qh-card-sm">' +
@@ -478,16 +483,16 @@
   function closeAll() { [].forEach.call($$('.qh-overlay'), function (o) { if (o.getAttribute('data-ov') === 'update' && _updating) return; o.classList.remove('open'); }); closePanel(); }
 
   function tick() {
-    var tz = state.tz || undefined, now = new Date(), h, m, wd, mo, date;
+    var tz = state.tz || undefined, now = new Date(), h, m, wd, date;
     if (tz) {
       try {
         var p = {};
-        new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', weekday: 'short', month: 'short', day: 'numeric', hour12: false }).formatToParts(now).forEach(function (x) { p[x.type] = x.value; });
-        h = parseInt(p.hour, 10) % 24; m = +p.minute; wd = p.weekday; mo = p.month; date = +p.day;
+        new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', weekday: 'short', day: 'numeric', hour12: false }).formatToParts(now).forEach(function (x) { p[x.type] = x.value; });
+        h = parseInt(p.hour, 10) % 24; m = +p.minute; wd = p.weekday; date = +p.day;
       } catch (e) { tz = null; }
     }
-    if (!tz) { h = now.getHours(); m = now.getMinutes(); wd = DAYS[now.getDay()]; mo = MONTHS[now.getMonth()]; date = now.getDate(); }
-    var el = $('.qh-time'); if (el) el.textContent = wd + ', ' + mo + ' ' + date + '  ' + pad(h) + ':' + pad(m);
+    if (!tz) { h = now.getHours(); m = now.getMinutes(); wd = DAYS[now.getDay()]; date = now.getDate(); }
+    var el = $('.qh-time'); if (el) el.textContent = wd + ' ' + date + '  ' + pad(h) + ':' + pad(m);
   }
 
   function initBattery() {
@@ -503,6 +508,20 @@
       }
       b.addEventListener('levelchange', sync); b.addEventListener('chargingchange', sync); b.addEventListener('chargingtimechange', sync); b.addEventListener('dischargingtimechange', sync); sync();
     }).catch(function () {});
+  }
+
+  function openSystem() {
+    function show(rows) { $('.qh-system').innerHTML = rows.map(function (r) { return '<div class="qh-row"><span class="qh-label">' + r[0] + '</span><span class="qh-label">' + esc(r[1]) + '</span></div>'; }).join(''); }
+    var battery = ['Battery', $('.qh-bar [data-act="battery"]').title.replace('Battery ', '')];
+    show([battery]);
+    openOverlay('system');
+    helper('/system', function (res) {
+      if (!res.ok) return;
+      var d = JSON.parse(res.body), rows = [battery];
+      if (d.health) rows.push(['Battery health', d.health + '% of new']);
+      if (d.temp) rows.push(['Heat', d.temp + '°C · ' + (d.temp < 60 ? 'Cool' : d.temp < 80 ? 'Warm' : 'Hot')]);
+      show(rows);
+    }, { method: 'GET' });
   }
 
   function syncWifi() {
@@ -644,6 +663,7 @@
         if (e.isTrusted === false) return;
         if (act === 'wifi') openWifi();
         else if (act === 'terminal') askConfirm('Open the support terminal?', 'Open', function () { helper('/terminal'); });
+        else if (act === 'system') openSystem();
         else if (act === 'sleep') helper('/sleep');
         else if (act === 'restart') askConfirm('Restart the laptop?', 'Restart', function () { helper('/reboot'); });
         else if (act === 'poweroff') askConfirm('Turn the laptop off?', 'Turn off', function () { helper('/poweroff'); });

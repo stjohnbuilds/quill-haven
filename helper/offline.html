@@ -44,7 +44,8 @@
   .msg { padding: 16px; text-align: center; font-size: 13px; color: #a893b0; }
   .msg.err { color: #d0596b; }
   .foot { display: flex; justify-content: center; padding: 10px 0 14px; border-top: 1px solid rgba(120,100,130,0.10); }
-  .foot button { background: none; border: none; cursor: pointer; font-family: inherit; font-size: 13px; color: #8a7d90; }
+  .foot { gap: 28px; align-items: center; }
+  .foot button, .foot a { text-decoration: none; background: none; border: none; cursor: pointer; font-family: inherit; font-size: 13px; color: #8a7d90; }
   .switch { position: relative; width: 40px; height: 22px; flex: none; }
   .switch input { display: none; }
   .slider { position: absolute; inset: 0; background: #d5cdd8; border-radius: 22px; transition: .2s; cursor: pointer; }
@@ -61,7 +62,7 @@
     <div class="card">
       <div class="card-head"><div class="t">Wi&#8209;Fi</div></div>
       <div class="list" id="list"><div class="msg">Looking for networks&hellip;</div></div>
-      <div class="foot"><button id="rescan">Refresh</button></div>
+      <div class="foot"><button id="rescan">Refresh</button><a href="http://127.0.0.1:8137/home">Carry on offline</a></div>
     </div>
   </main>
 <script>

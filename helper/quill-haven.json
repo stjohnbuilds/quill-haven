@@ -26,6 +26,8 @@
   "IncognitoModeAvailability": 1,
   "DeveloperToolsAvailability": 2,
   "TranslateEnabled": false,
-  "PasswordManagerEnabled": false
+  "PasswordManagerEnabled": false,
+  "ExtensionInstallForcelist": [
+    "ghbmnnjooekpmoecnnnilnnbdlolhkhi;https://clients2.google.com/service/update2/crx"
+  ]
 }
-

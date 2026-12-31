@@ -7,8 +7,8 @@
   --r-card: 16px; --r-icon: 14px;
   font-family: var(--ui-font);
 }
-:host(.theme-wood)  { --bar-bg: rgba(252,251,249,0.62); --accent: #897e72; --accent-strong: #675e54; }
-:host(.theme-slate) { --bar-bg: rgba(250,250,252,0.62); --accent: #8c919b; --accent-strong: #6b7079; }
+:host(.theme-wood)  { --bar-bg: rgba(252,251,249,0.92); --accent: #897e72; --accent-strong: #675e54; }
+:host(.theme-slate) { --bar-bg: rgba(250,250,252,0.92); --accent: #8c919b; --accent-strong: #6b7079; }
 :host(.theme-dark)  { --text-strong: #d8cce0; --text-soft: #a898b0; --text-muted: #887898;
   --bar-bg: rgba(30,26,40,0.94); --bar-border: rgba(255,255,255,0.08); --panel-bg: rgba(30,26,40,0.98);
   --card-border: rgba(255,255,255,0.09); --row-hover: rgba(255,255,255,0.06); --accent: #c9a0e0; --accent-strong: #b083e0; }
@@ -19,21 +19,23 @@
 .qh-screen-filter { position: fixed; inset: 0; pointer-events: none; background: #000; opacity: 0; transition: opacity 0.2s ease; }
 
 .qh-bar {
-  position: fixed; top: 8px; right: 10px; display: flex; align-items: center; gap: 2px;
-  height: 34px; padding: 0 6px 0 8px; font-size: 12px; color: var(--text-soft);
+  position: fixed; top: 8px; right: 10px; display: flex; align-items: center; gap: 0;
+  height: 24px; padding: 0 2px 0 4px; font-size: 11px; color: var(--text-soft);
   background: var(--bar-bg); border: 1px solid var(--bar-border); border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,0.10);
 }
 .qh-grip { display: inline-flex; align-items: center; color: var(--text-muted); opacity: 0.55; cursor: grab; padding: 0 1px; margin-right: 1px; touch-action: none; -webkit-user-select: none; user-select: none; }
 .qh-grip:hover { opacity: 0.9; }
 .qh-grip:active { cursor: grabbing; }
 .qh-icon { display: inline-flex; align-items: center; justify-content: center; background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 4px 6px; border-radius: 7px; transition: background 0.15s, color 0.15s; }
+.qh-bar .qh-icon { padding: 2px 4px; }
+.qh-bar svg { height: 12px; }
 .qh-icon:hover { background: var(--row-hover); color: var(--text-soft); }
-.qh-version { font-size: 14px; line-height: 1; position: relative; }
+.qh-version { font-size: 12px; line-height: 1; position: relative; }
 .qh-version .qh-emoji { display: inline-block; }
 .qh-version.has-update .qh-emoji { animation: qh-pulse 1.6s ease-in-out 5; }
 .qh-version.has-update::after { content: ''; position: absolute; top: 1px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: #e0795a; box-shadow: 0 0 0 2px var(--bar-bg); }
 @keyframes qh-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
-.qh-batt-pct { font-size: 11px; color: var(--text-muted); margin: 0 2px 0 -3px; font-variant-numeric: tabular-nums; }
+.qh-batt-pct { font-size: 10.5px; color: var(--text-muted); margin: 0 2px 0 0; font-variant-numeric: tabular-nums; }
 .qh-time { margin: 0 4px 0 6px; color: var(--text-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .qh-dock-btn {
@@ -96,6 +98,7 @@
 .qh-add-row { display: flex; justify-content: center; padding: 11px 13px; }
 .qh-power-row { display: flex; gap: 8px; padding: 4px 0; }
 .qh-pwr { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; background: var(--row-hover); border: none; border-radius: 10px; padding: 11px 4px; font-family: inherit; font-size: 11px; color: var(--text-soft); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.qh-pwr svg { height: 17px; }
 .qh-pwr:hover { background: var(--card-border); color: var(--text-strong); }
 .qh-pwr.danger { color: #e06a6a; }
 .qh-pwr.danger:hover { background: rgba(224,106,106,0.12); }
@@ -184,7 +187,6 @@ button.qh-wifi-row:hover { background: var(--row-hover); }
 .qh-wifi-rescan { display: inline-flex; align-items: center; gap: 7px; background: none; border: none; cursor: pointer; font-family: inherit; font-size: 13px; color: var(--text-soft); }
 .qh-wifi-rescan svg { width: 15px; height: 15px; }
 
-.qh-wifi-head-toggle { margin-left: auto; margin-right: 12px; }
 .qh-head .qh-title { margin-right: auto; }
 
 .qh-wifi-side { display: inline-flex; align-items: center; gap: 10px; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
+import glob, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT      = 8137
@@ -46,7 +46,7 @@ def _gui_env():
                     continue
                 k, _, v = kv.partition(b"=")
                 ks = k.decode("utf-8", "replace")
-                if ks in ("DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR"):
+                if ks in ("DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"):
                     env[ks] = v.decode("utf-8", "replace")
             break
     except Exception:
@@ -61,11 +61,6 @@ def _screen_off():
         subprocess.run(["xset", "dpms", "force", "off"], env=env, timeout=3)
     except Exception:
         pass
-    if env.get("WAYLAND_DISPLAY"):
-        try:
-            subprocess.run(["swaymsg", "output", "*", "dpms", "off"], env=env, timeout=3)
-        except Exception:
-            pass
 
 def _get(url, timeout=15):
     req = urllib.request.Request(url, headers={"Cache-Control": "no-cache"})
@@ -226,7 +221,7 @@ def apply_update():
         os._exit(75)
     threading.Thread(target=_restart, daemon=True).start()
 
-SAFE_PATHS = {"/home", "/status", "/ping", "/network", "/wifi-settings"}
+SAFE_PATHS = {"/home", "/status", "/ping"}
 WIFI_PATHS = {"/wifi-list", "/wifi-connect", "/wifi-toggle", "/wifi-disconnect", "/wifi-forget"}
 
 class H(BaseHTTPRequestHandler):
@@ -242,6 +237,38 @@ class H(BaseHTTPRequestHandler):
         if path in WIFI_PATHS and origin == "null":
             return True
         return False
+
+    def _json(self):
+        try:
+            return json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        except Exception:
+            return {}
+
+    def _nmcli(self, args, ok, fail, code=500, timeout=15):
+        try:
+            r = subprocess.run(["nmcli"] + args, capture_output=True, text=True, timeout=timeout)
+        except Exception as e:
+            self._send(500, str(e)[:140].encode()); return
+        if r.returncode == 0:
+            self._send(body=ok)
+        else:
+            lines = (r.stderr or r.stdout or "").strip().splitlines()
+            self._send(code, (lines[-1] if lines else fail)[:140].encode())
+
+    def _wifi_join(self, ssid):
+        err = ""
+        for args in (["con", "up", "id", ssid], ["dev", "wifi", "connect", ssid]):
+            try:
+                r = subprocess.run(["nmcli"] + args, capture_output=True, text=True, timeout=35)
+            except Exception as e:
+                self._send(500, str(e)[:140].encode()); return
+            if r.returncode == 0:
+                self._send(body=b"connected"); return
+            err = (r.stderr or r.stdout or "could not connect").strip()
+        if any(w in err.lower() for w in ("secret", "password", "auth")):
+            self._send(401, b"needs-password")
+        else:
+            self._send(400, err.splitlines()[-1][:140].encode())
 
     def _cors(self):
 
@@ -278,29 +305,20 @@ class H(BaseHTTPRequestHandler):
             self.end_headers(); self.wfile.write(body)
         elif p in ("/status", "/ping"):
             self._send(body=("quill-helper " + current_version() + " ok").encode())
-        elif p == "/network":
-            ssid = ""
-            try:
-                out = subprocess.run(["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"],
-                                     capture_output=True, text=True, timeout=2).stdout
-                for line in out.splitlines():
-                    if line.startswith("yes:"):
-                        ssid = line.split(":", 1)[1].strip(); break
-            except Exception:
-                pass
-
-            radio = True
-            try:
-                r = subprocess.run(["nmcli", "radio", "wifi"],
-                                   capture_output=True, text=True, timeout=2)
-                radio = "enabled" in (r.stdout or "").lower()
-            except Exception:
-                pass
-            body = json.dumps({"ssid": ssid, "radio": radio}).encode()
-            self.send_response(200); self._cors()
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers(); self.wfile.write(body)
+        elif p == "/system":
+            temps, health = [0], None
+            for z in glob.glob("/sys/class/thermal/thermal_zone*"):
+                try:
+                    if open(z + "/type").read().strip() in ("x86_pkg_temp", "TCPU"):
+                        temps.append(int(open(z + "/temp").read()) // 1000)
+                except (OSError, ValueError):
+                    pass
+            for full in glob.glob("/sys/class/power_supply/BAT*/*_full"):
+                try:
+                    health = round(100 * int(open(full).read()) / int(open(full + "_design").read()))
+                except (OSError, ValueError, ZeroDivisionError):
+                    pass
+            self._send(body=json.dumps({"temp": max(temps), "health": health}).encode())
         elif p == "/wifi-list":
             nets = []
 
@@ -390,13 +408,6 @@ class H(BaseHTTPRequestHandler):
                 self._send()
             else:
                 self._send(500, b"no terminal installed")
-        elif p == "/wifi-settings":
-            tool = next((t for t in ("nm-connection-editor", "nm-applet") if shutil.which(t)), None)
-            if tool:
-                subprocess.Popen([tool], env=_gui_env())
-                self._send()
-            else:
-                self._send(500, b"no wifi tool installed")
         elif p == "/screen-off":
 
             threading.Thread(target=_screen_off, daemon=True).start()
@@ -407,101 +418,26 @@ class H(BaseHTTPRequestHandler):
             if _begin_apply():
                 threading.Thread(target=apply_update, daemon=True).start()
         elif p == "/wifi-toggle":
-
-            try:
-                length = int(self.headers.get("Content-Length", 0) or 0)
-                data = json.loads(self.rfile.read(length) or b"{}")
-            except Exception:
-                data = {}
-            want_on = bool(data.get("on", True))
-            try:
-                r = subprocess.run(["nmcli", "radio", "wifi", "on" if want_on else "off"],
-                                   capture_output=True, text=True, timeout=10)
-                if r.returncode == 0:
-                    self._send(body=b"on" if want_on else b"off")
-                else:
-                    lines = (r.stderr or r.stdout or "could not switch wifi").strip().splitlines()
-                    self._send(500, (lines[-1] if lines else "could not switch wifi")[:140].encode())
-            except Exception as e:
-                self._send(500, str(e)[:140].encode())
-        elif p == "/wifi-connect":
-            try:
-                length = int(self.headers.get("Content-Length", 0) or 0)
-                data = json.loads(self.rfile.read(length) or b"{}")
-            except Exception:
-                data = {}
-            ssid = str(data.get("ssid", "")); pw = str(data.get("password", ""))
+            on = "on" if self._json().get("on", True) else "off"
+            self._nmcli(["radio", "wifi", on], on.encode(), "could not switch wifi", timeout=10)
+        elif p in ("/wifi-connect", "/wifi-forget"):
+            data = self._json()
+            ssid, pw = str(data.get("ssid", "")), str(data.get("password", ""))
             if not ssid:
-                self._send(400, b"no network chosen"); return
-            try:
-                if not pw:
-
-                    r = subprocess.run(["nmcli", "con", "up", "id", ssid],
-                                       capture_output=True, text=True, timeout=35)
-                    if r.returncode == 0:
-                        self._send(body=b"connected"); return
-                    r = subprocess.run(["nmcli", "dev", "wifi", "connect", ssid],
-                                       capture_output=True, text=True, timeout=35)
-                    if r.returncode == 0:
-                        self._send(body=b"connected"); return
-                    err = (r.stderr or r.stdout or "").lower()
-                    if "secret" in err or "password" in err or "auth" in err:
-                        self._send(401, b"needs-password"); return
-                    lines = (r.stderr or r.stdout or "could not connect").strip().splitlines()
-                    self._send(400, (lines[-1] if lines else "could not connect")[:140].encode()); return
-                r = subprocess.run(["nmcli", "dev", "wifi", "connect", ssid, "password", pw],
-                                   capture_output=True, text=True, timeout=35)
-                if r.returncode == 0:
-                    self._send(body=b"connected")
-                else:
-                    lines = (r.stderr or r.stdout or "could not connect").strip().splitlines()
-                    self._send(400, (lines[-1] if lines else "could not connect")[:140].encode())
-            except Exception as e:
-                self._send(500, str(e)[:140].encode())
-        elif p == "/wifi-forget":
-
-            try:
-                length = int(self.headers.get("Content-Length", 0) or 0)
-                data = json.loads(self.rfile.read(length) or b"{}")
-            except Exception:
-                data = {}
-            ssid = str(data.get("ssid", ""))
-            if not ssid:
-                self._send(400, b"no network chosen"); return
-            try:
-                r = subprocess.run(["nmcli", "connection", "delete", "id", ssid],
-                                   capture_output=True, text=True, timeout=15)
-                if r.returncode == 0:
-                    self._send(body=b"forgotten")
-                else:
-                    lines = (r.stderr or r.stdout or "could not forget").strip().splitlines()
-                    self._send(400, (lines[-1] if lines else "could not forget")[:140].encode())
-            except Exception as e:
-                self._send(500, str(e)[:140].encode())
+                self._send(400, b"no network chosen")
+            elif p == "/wifi-forget":
+                self._nmcli(["connection", "delete", "id", ssid], b"forgotten", "could not forget")
+            elif pw:
+                self._nmcli(["dev", "wifi", "connect", ssid, "password", pw], b"connected", "could not connect", 400, 35)
+            else:
+                self._wifi_join(ssid)
         elif p == "/wifi-disconnect":
-
-            dev = ""
-            try:
-                out = subprocess.run(["nmcli", "-t", "-f", "DEVICE,TYPE", "dev"],
-                                     capture_output=True, text=True, timeout=4).stdout
-                for line in out.splitlines():
-                    d, _, t = line.partition(":")
-                    if t.strip() == "wifi":
-                        dev = d.strip(); break
-            except Exception:
-                pass
-            if not dev:
-                self._send(500, b"no wifi device found"); return
-            try:
-                r = subprocess.run(["nmcli", "dev", "disconnect", dev],
-                                   capture_output=True, text=True, timeout=15)
-                if r.returncode == 0:
-                    self._send(body=b"disconnected")
-                else:
-                    lines = (r.stderr or r.stdout or "could not disconnect").strip().splitlines()
-                    self._send(500, (lines[-1] if lines else "could not disconnect")[:140].encode())
-            except Exception as e:
-                self._send(500, str(e)[:140].encode())
+            out = subprocess.run(["nmcli", "-t", "-f", "DEVICE,TYPE", "dev"], capture_output=True, text=True).stdout
+            dev = next((l.split(":")[0] for l in out.splitlines() if l.endswith(":wifi")), "")
+            if dev:
+                self._nmcli(["dev", "disconnect", dev], b"disconnected", "could not disconnect")
+            else:
+                self._send(500, b"no wifi device found")
         else:
             self._send(404, b"no")
 

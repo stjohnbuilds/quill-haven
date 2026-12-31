@@ -5,7 +5,7 @@ var HOME_URL = HELPER + '/home';
 
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg || msg.type !== 'helper' || typeof msg.path !== 'string') return;
-  var ALLOWED = ['/sleep', '/reboot', '/poweroff', '/wifi-settings', '/go-home', '/terminal', '/apply-update', '/screen-off', '/wifi-list', '/wifi-connect', '/wifi-toggle', '/wifi-disconnect', '/wifi-forget'];
+  var ALLOWED = ['/sleep', '/reboot', '/poweroff', '/go-home', '/terminal', '/system', '/apply-update', '/screen-off', '/wifi-list', '/wifi-connect', '/wifi-toggle', '/wifi-disconnect', '/wifi-forget'];
   if (ALLOWED.indexOf(msg.path) < 0) { sendResponse({ ok: false, reason: 'not-allowed' }); return; }
   var opts = { method: msg.method === 'GET' ? 'GET' : 'POST', cache: 'no-store', credentials: 'omit' };
   if (msg.body != null) { opts.body = JSON.stringify(msg.body); opts.headers = { 'Content-Type': 'application/json' }; }
@@ -120,7 +120,7 @@ function isAllowed(host) {
 }
 
 function sendHome(tabId, host) {
-  try { chrome.storage.local.set({ 'qh-blocked-at': host || '1' }); } catch (e) {}
+  if (host) chrome.storage.local.set({ 'qh-blocked-at': host });
   chrome.tabs.query({}, function (tabs) {
     if (tabs.length > 1) chrome.tabs.remove(tabId);
     else chrome.tabs.update(tabId, { url: HOME_URL });
@@ -155,7 +155,7 @@ chrome.webNavigation.onErrorOccurred.addListener(function (d) {
   if (/ABORTED/i.test(d.error || '')) return;
   var host = hostOf(d.url);
   if (!state.homeHost || host === state.homeHost) return;
-  sendHome(d.tabId, host);
+  sendHome(d.tabId);
 });
 
 if (chrome.idle && chrome.idle.setDetectionInterval) {

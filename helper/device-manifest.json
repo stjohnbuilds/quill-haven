@@ -1,11 +1,23 @@
 {
-  "version": "5",
+  "version": "6",
   "files": [
     {
       "name": "01-quillhaven.conf",
-      "mode": "644",
       "dest": "/etc/tlp.d/01-quillhaven.conf",
+      "mode": "644",
       "sha256": "01ed7b62991a93dd21262ad7b6308b7e54fa277611d70209d72c14d76220971b"
+    },
+    {
+      "name": "quill-haven.json",
+      "dest": "/etc/chromium/policies/managed/quill-haven.json",
+      "mode": "644",
+      "sha256": "7db359949b6efc564e09a702ac34367a3316da7519a1f66a2e36c0e21585d286"
+    },
+    {
+      "name": "quill-haven.json",
+      "dest": "/etc/chromium-browser/policies/managed/quill-haven.json",
+      "mode": "644",
+      "sha256": "7db359949b6efc564e09a702ac34367a3316da7519a1f66a2e36c0e21585d286"
     }
   ]
 }

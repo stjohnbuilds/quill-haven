@@ -29,7 +29,7 @@ fi
 EXT_DIR="$HOME/.local/share/quill-haven/extension"
 EXT_FLAGS=""
 if [ -f "$EXT_DIR/manifest.json" ]; then
-  EXT_FLAGS="--load-extension=$EXT_DIR --disable-extensions-except=$EXT_DIR"
+  EXT_FLAGS="--load-extension=$EXT_DIR"
 fi
 
 HOME_URL="http://127.0.0.1:8137/home"
@@ -49,9 +49,10 @@ else
   done
 fi
 
-for d in "$HOME/.quill-profile"/*/"Service Worker"; do
-  [ -d "$d" ] && rm -rf "$d"
-done
+if ! cmp -s "$EXT_DIR/background.js" "$HOME/.quill-profile/background.js"; then
+  rm -rf "$HOME/.quill-profile"/*/"Service Worker"
+  cp "$EXT_DIR/background.js" "$HOME/.quill-profile/" 2>/dev/null
+fi
 TARGET="$HOME_URL"
 if ! is_online && [ -f "$OFFLINE_PAGE" ]; then TARGET="file://$OFFLINE_PAGE"; fi
 "$BROWSER" \

@@ -1,6 +1,6 @@
 {
-  "version": "1.18",
-  "sha256": "7dd1397426ebabfbbd696aa4dbe7ad19f33d9ff5980b49fbfb464b0769c77443",
+  "version": "1.19",
+  "sha256": "ad9a5c880a328eb1908f3e4b863b7db3431ba2b3ebaff29d52cd7b322615ed4d",
   "extras": [
     {
       "name": "home.html",
@@ -10,12 +10,12 @@
     {
       "name": "offline.html",
       "src": "helper/offline.html",
-      "sha256": "11f1bb93fba999745e5463f764d2a954d727e097c2f0f21e7f4be2c75eecedd2"
+      "sha256": "0cf55a3f3790495551bbc8bef248572a65d63b9ceab4721044b80e00955c7ed5"
     },
     {
       "name": "launch-home.sh",
       "src": "helper/launch-home.sh",
-      "sha256": "9bad95fb5e9315a631c6355ac54269616588d2b4b8fd7a676862bfaa38b145ba"
+      "sha256": "b0bdec15eed207be3a7edca98cba8320fbca90fbbb9324de063568ffcb6850a3"
     },
     {
       "name": "run-helper.sh",
@@ -30,22 +30,22 @@
     {
       "name": "extension/background.js",
       "src": "extension/background.js",
-      "sha256": "12909f07459df0d32139a69cedb8124a3eaaab532cec7f98bff657fd6f37aec2"
+      "sha256": "3f2a7d0ebf41c2d8fd7d0782bec680d3bae7a1dafc56d8c3221146c8fed7387f"
     },
     {
       "name": "extension/content.js",
       "src": "extension/content.js",
-      "sha256": "29a3be09a01ac288afb730773c8cb40a9c84eb199ab022cd6f46ca8b88f6899f"
+      "sha256": "7ccc0a8c581e65f3dee91e6e29b1bdd9b84b12d8594e08eaa7d2d7fe76ecac7a"
     },
     {
       "name": "extension/manifest.json",
       "src": "extension/manifest.json",
-      "sha256": "9ca7b87dcd7b844749a0d1a331193f5a64a74a9f1fb54b0eca3a836a9171e6fe"
+      "sha256": "c79f00ecec236b8daab757ea0ddf1e4de77abadfe98caf074036742173944bea"
     },
     {
       "name": "extension/shell.css",
       "src": "extension/shell.css",
-      "sha256": "521ca94ba0e3f0569df39d592eb3706179d99d245bd2a920091774ba1738d539"
+      "sha256": "e0641f6687fe05b84c731ef58c9320771d9f7c2afc7f3f52c75458fb66be8b90"
     }
   ]
 }
