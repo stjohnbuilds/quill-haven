@@ -1,6 +1,6 @@
 {
-  "version": "1.17",
-  "sha256": "e966baf3efb8e67465487aaf356b0c2b7696508e4c68d182560714dfb0cd297d",
+  "version": "1.18",
+  "sha256": "7dd1397426ebabfbbd696aa4dbe7ad19f33d9ff5980b49fbfb464b0769c77443",
   "extras": [
     {
       "name": "home.html",
@@ -35,12 +35,12 @@
     {
       "name": "extension/content.js",
       "src": "extension/content.js",
-      "sha256": "b6514cd2d7592414ba32c9293cb104407607d1b6b2023c733debba6bfc78d980"
+      "sha256": "3aa50909b37748d79c29b8ad0b55bbf1f0462ae0b8642e5dee2190c1847fb9a5"
     },
     {
       "name": "extension/manifest.json",
       "src": "extension/manifest.json",
-      "sha256": "7f9a472abbe0d87aca0a384b4c557fbd86101aa35626c8cac6a2aac249ced223"
+      "sha256": "70b478ef40e6e057cadddcf975d62f739fcfe11a6a03d893424b6e18a4a8e2e8"
     },
     {
       "name": "extension/shell.css",

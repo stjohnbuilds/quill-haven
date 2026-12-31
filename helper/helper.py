@@ -384,9 +384,9 @@ class H(BaseHTTPRequestHandler):
             subprocess.Popen(["pkill", "-x", BROWSER])
             self._send()
         elif p == "/terminal":
-            term = next((t for t in ("x-terminal-emulator", "xfce4-terminal", "gnome-terminal", "mate-terminal", "konsole", "lxterminal", "xterm") if shutil.which(t)), None)
+            term = next((t for t in ("xfce4-terminal", "x-terminal-emulator", "gnome-terminal", "mate-terminal", "konsole", "lxterminal", "xterm") if shutil.which(t)), None)
             if term:
-                subprocess.Popen([term], env=_gui_env())
+                subprocess.Popen([term] + (["--drop-down"] if term == "xfce4-terminal" else []), env=_gui_env())
                 self._send()
             else:
                 self._send(500, b"no terminal installed")
