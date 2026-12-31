@@ -1,757 +1,406 @@
-(function () {
-  'use strict';
-  if (window.__qhShell) return;
-  window.__qhShell = true;
+const HOME = 'http://127.0.0.1:8137/home';
+const LOCAL = { version: '2.4.6', emoji: '🦋' };
+const REMOTE = 'https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main/version.json';
 
-  var THEMES = ['purple', 'wood', 'slate', 'dark'];
-  var THEME_LABELS = { purple: 'Light', wood: 'Wood', slate: 'Grey', dark: 'Dark' };
-  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var REGIONS = [['', 'Auto (device)'], ['Europe/London', 'London'], ['America/New_York', 'New York'], ['America/Los_Angeles', 'Los Angeles'], ['Australia/Sydney', 'Sydney']];
-  var SWATCHES = [['#f7cfe6', '#eeb1cf'], ['#d9c2f5', '#b083e0'], ['#dfeede', '#bcd9bc'], ['#c4d4f7', '#a0bcee'], ['#f7ddc6', '#eebfa0'], ['#c2e8e0', '#8fd6c9'], ['#f7c6c6', '#ec9b9b'], ['#f6e6b8', '#e7cf86'], ['#c9efd6', '#9bdcb0'], ['#bfe3f5', '#8ec9ea'], ['#cfc4f0', '#a98fe0'], ['#dadae4', '#b3b3c2']];
+const icon = (paths, size = 17, width = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const wifiIcon = (signal = 100) => icon(`<path opacity="${signal >= 35 ? 1 : 0.25}" d="M5 12.55a11 11 0 0 1 14.08 0"/><path opacity="${signal >= 65 ? 1 : 0.25}" d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/>`, 15);
 
-  var ICONS = [
-    { id: 'book', svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' },
-    { id: 'pencil', svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>' },
-    { id: 'feather', svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></svg>' },
-    { id: 'star', svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>' },
-    { id: 'heart', svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.1a5 5 0 0 0-7.1 0L12 6.8l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.8a5 5 0 0 0 0-7.1z"/></svg>' },
-    { id: 'leaf', svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>' },
-    { id: 'note', svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>' }
-  ];
+const ICONS = {
+  gear: icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>', 15),
+  battery: '<svg width="22" height="14" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="22" height="10" rx="2.5"/><rect class="qh-batt-fill" x="3.5" y="4.5" width="15" height="5" rx="1" fill="currentColor" stroke="none" opacity="0.65"/><rect x="23" y="5" width="3" height="4" rx="1" fill="currentColor" stroke="none" opacity="0.4"/></svg>',
+  bolt: '<svg class="qh-batt-bolt" width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
+  apps: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+  grip: '<svg width="10" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="19" r="1.6"/></svg>',
+  home: icon('<path d="M3 11l9-7 9 7"/><path d="M5 10v9h14v-9"/>', 20, 1.8),
+  check: icon('<path d="M20 6 9 17l-5-5"/>', 16, 2.4),
+  lock: icon('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 14),
+  sleep: icon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  restart: icon('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
+  power: icon('<path d="M12 2v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>'),
+  terminal: icon('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 9l3 3-3 3M13 15h4"/>'),
+  sliders: icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+  edit: icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 16),
+  trash: icon('<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>', 16)
+};
 
-  var LOCAL = { version: '2.4.5', emoji: '🍓' };
-  var REMOTE_VERSION_URL = 'https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main/version.json';
+const APP_ICONS = [
+  '',
+  '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  '<path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/>',
+  '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/>',
+  '<path d="M20.8 5.1a5 5 0 0 0-7.1 0L12 6.8l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.8a5 5 0 0 0 0-7.1z"/>',
+  '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/>'
+].map(paths => paths && icon(paths, 20, 1.7));
 
-  var DELIVERY_CONTENT_URL = 'https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main/extension/content.js';
+const COLOURS = [['#f7cfe6', '#eeb1cf'], ['#d9c2f5', '#b083e0'], ['#dfeede', '#bcd9bc'], ['#c4d4f7', '#a0bcee'],
+  ['#f7ddc6', '#eebfa0'], ['#c2e8e0', '#8fd6c9'], ['#f7c6c6', '#ec9b9b'], ['#f6e6b8', '#e7cf86'],
+  ['#c9efd6', '#9bdcb0'], ['#bfe3f5', '#8ec9ea'], ['#cfc4f0', '#a98fe0'], ['#dadae4', '#b3b3c2']];
+const SLEEP = [[30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes'], [600, '10 minutes'],
+  [900, '15 minutes'], [1800, '30 minutes'], [0, 'Off']];
+const DOCS = { id: 'docs', name: 'Google Docs', url: 'https://docs.google.com', c1: '#f7cfe6', c2: '#eeb1cf',
+  icon: '<svg width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="white" stroke-width="1.4" stroke-linecap="round"><rect x="6" y="2" width="16" height="22" rx="2.5" opacity="0.9"/><line x1="9" y1="10" x2="19" y2="10" opacity="0.75"/><line x1="9" y1="13.5" x2="16" y2="13.5" opacity="0.6"/><line x1="9" y1="17" x2="18" y2="17" opacity="0.5"/></svg>' };
 
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
-  function pad(n) { return n < 10 ? '0' + n : '' + n; }
-  function parseHue(v) { var n = parseInt(v, 10); return isFinite(n) ? Math.max(0, Math.min(360, n)) : 0; }
+const state = { 'qh-theme': 'purple', 'qh-hue': 0, 'qh-user-apps': [], 'qh-hidden-apps': [], 'qh-bar-pos': null,
+  'qh-screen-idle': 300, 'qh-updating-to': '', 'qh-blocked-at': '' };
+let pending = null, updating = false, networks = [], draft = {}, onConfirm = null, settling = 0;
 
-  var I = {
-    wifi: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>',
-    gear: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-    battery: '<svg width="22" height="14" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="22" height="10" rx="2.5"/><rect class="qh-batt-fill" x="3.5" y="4.5" width="15" height="5" rx="1" fill="currentColor" stroke="none" opacity="0.65"/><rect x="23" y="5" width="3" height="4" rx="1" fill="currentColor" stroke="none" opacity="0.4"/></svg><svg class="qh-batt-bolt" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="display:none;margin-left:-15px;"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
-    apps: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
-    home: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9h14v-9"/></svg>',
-    grip: '<svg width="10" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="19" r="1.6"/></svg>',
-    check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-    lock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
-    sleep: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
-    restart: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
-    poweroff: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',
-    terminal: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 9l3 3-3 3M13 15h4"/></svg>',
-    edit: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
-    trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>'
+const save = (key, value) => chrome.storage.local.set({ [key]: value });
+const helper = (path, body) => chrome.runtime.sendMessage({ path, body });
+const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const gradient = app => `background:linear-gradient(145deg,${app.c1},${app.c2})`;
+const allApps = () => [DOCS, ...state['qh-user-apps']];
+const visibleApps = () => allApps().filter(app => !state['qh-hidden-apps'].includes(app.id));
+
+const button = (action, picture, label, extra = '') =>
+  `<button class="qh-pwr ${extra}" data-do="${action}">${picture}<span>${label}</span></button>`;
+const toggle = (action, value = '', on = false) => `<label class="qh-switch">
+  <input type="checkbox" data-do="${action}" data-v="${value}" ${on ? 'checked' : ''}><span class="qh-slider"></span></label>`;
+const row = (label, control) => `<div class="qh-row"><span>${label}</span>${control}</div>`;
+const box = (name, title, body) => `<div class="qh-overlay" data-box="${name}"><div class="qh-card">
+  <div class="qh-head"><div class="qh-title">${title}</div><button class="qh-close" data-do="close">&#x2715;</button></div>
+  ${body}</div></div>`;
+
+const host = document.createElement('div');
+host.style.cssText = 'position:fixed!important;inset:0!important;margin:0!important;display:block!important;'
+  + 'visibility:hidden!important;pointer-events:none!important;z-index:2147483600!important';
+const root = host.attachShadow({ mode: 'closed' });
+const $ = selector => root.querySelector(selector);
+root.innerHTML = `
+  <link rel="stylesheet" href="${chrome.runtime.getURL('shell.css')}">
+  <div class="qh-bar">
+    <span class="qh-grip">${ICONS.grip}</span>
+    <button class="qh-icon" data-do="wifi" title="Wi-Fi">${wifiIcon()}</button>
+    <button class="qh-icon" data-do="system">${ICONS.battery}${ICONS.bolt}</button>
+    <span class="qh-batt-pct"></span>
+    <button class="qh-icon" data-do="settings" title="Settings">${ICONS.gear}</button>
+    <button class="qh-icon qh-version" data-do="version" title="Updates"><span class="qh-emoji">${LOCAL.emoji}</span></button>
+    <button class="qh-time" data-do="settings"></button>
+  </div>
+  <button class="qh-dock-btn" data-do="dock" title="Apps">${ICONS.apps}</button>
+  <div class="qh-dock-panel"></div>
+  ${box('settings', 'Settings', `
+    <div class="qh-section">Device</div>
+    <div class="qh-group">
+      <div class="qh-row col"><div>Brightness</div><input type="range" min="5" max="100" data-set="brightness"></div>
+      <div class="qh-power-row">
+        ${button('wifi', wifiIcon(), 'Wi-Fi', 'qh-wifi-btn')}
+        ${button('terminal', ICONS.terminal, 'Terminal')}
+        ${button('preferences', ICONS.sliders, 'Preferences')}
+      </div>
+    </div>
+    <div class="qh-section">Apps</div>
+    <div class="qh-group">
+      <div class="qh-manage-list"></div>
+      <div class="qh-add-row"><button class="qh-btn-save" data-do="edit">Add app</button></div>
+    </div>
+    <div class="qh-section">Power</div>
+    <div class="qh-group"><div class="qh-power-row">
+      ${button('sleep', ICONS.sleep, 'Sleep')}
+      ${button('restart', ICONS.restart, 'Restart')}
+      ${button('poweroff', ICONS.power, 'Off', 'danger')}
+      ${button('system', ICONS.battery, 'System')}
+    </div></div>
+    <div class="qh-foot"><div class="qh-date"></div>Quill Haven ${LOCAL.version} ${LOCAL.emoji}</div>`)}
+  ${box('preferences', 'Preferences', `<div class="qh-group">
+    ${row('Colour', `<div class="qh-theme-dots">
+      <button class="qh-dot purple" data-do="theme" data-v="purple" title="Purple"></button>
+      <button class="qh-dot dark" data-do="theme" data-v="dark" title="Dark"></button></div>`)}
+    ${row('Tint', '<input type="range" min="0" max="360" data-set="hue">')}
+    ${row('Screen sleep', `<select data-set="sleep">${SLEEP.map(s => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select>`)}
+    ${row('Scroll like a Mac', toggle('pref', 'natural'))}
+    ${row('Tap to click', toggle('pref', 'tap'))}
+    ${row('Pointer speed', '<input type="range" min="-1" max="1" step="0.1" data-set="speed">')}
+  </div>`)}
+  ${box('app', '', `<form class="qh-form" data-form="app">
+    <input class="qh-input" name="name" placeholder="Name (e.g. Notion)" maxlength="24" autocomplete="off" required>
+    <input class="qh-input" name="url" placeholder="Website (e.g. notion.so)" autocomplete="off" required>
+    <div class="qh-pick-label">Colour</div><div class="qh-picks qh-colours"></div>
+    <div class="qh-pick-label">Icon</div><div class="qh-picks qh-app-icons"></div>
+    <button class="qh-btn-save">Save</button>
+  </form>`)}
+  ${box('update', `<svg width="190" viewBox="61 -747 9777 789" role="img" aria-label="Quill Haven" fill="currentColor"><path d="M535 -33H809V0H485ZM71 -352Q71 -426 99 -492Q127 -557 176 -607Q226 -657 292 -686Q357 -714 431 -714Q506 -714 571 -686Q636 -657 686 -607Q736 -557 764 -492Q793 -426 793 -352Q793 -278 764 -212Q736 -147 686 -98Q636 -48 571 -20Q506 8 431 8Q357 8 292 -18Q226 -45 176 -94Q127 -142 99 -208Q71 -274 71 -352ZM106 -351Q106 -283 131 -224Q156 -165 200 -120Q245 -75 304 -50Q363 -25 429 -25Q498 -25 558 -50Q617 -75 662 -120Q706 -165 732 -224Q758 -284 758 -352Q758 -420 732 -479Q707 -538 662 -584Q617 -629 558 -655Q498 -681 431 -681Q362 -681 302 -654Q243 -628 199 -582Q155 -536 130 -476Q106 -417 106 -351ZM1328 -235Q1328 -169 1354 -122Q1380 -75 1426 -50Q1471 -25 1529 -25Q1588 -25 1634 -50Q1680 -75 1706 -122Q1733 -169 1733 -235V-706H1766V-232Q1766 -155 1734 -102Q1703 -48 1650 -20Q1596 8 1529 8Q1462 8 1409 -20Q1356 -48 1325 -102Q1294 -155 1294 -232V-706H1328ZM2296 -706H2330V0H2296ZM2862 -706H2896V-33H3292V0H2862ZM3759 -706H3793V-33H4189V0H3759ZM5772 -706V0H5738V-339H5294V0H5260V-706H5294V-371H5738V-706ZM6244 0 6540 -737H6543L6838 0H6800L6531 -682L6554 -693L6278 0ZM6377 -281H6706L6714 -249H6370ZM7286 -706 7555 -21 7537 -23 7802 -706H7840L7543 32L7247 -706ZM8308 -706H8736V-673H8342V-372H8697V-340H8342V-33H8750V0H8308ZM9827 15 9267 -640 9276 -650 9277 0H9243V-719H9245L9808 -58L9796 -56V-706H9828V15Z"/></svg>`, `<div class="qh-update-body">
+    <div class="qh-update-emoji"></div>
+    <div class="qh-update-version">You have version ${LOCAL.version}</div>
+    <div class="qh-update-status"></div>
+    <button class="qh-btn-save qh-update-now" data-do="update">Update now</button>
+    <button class="qh-btn" data-do="check">Check for updates</button>
+  </div>`)}
+  ${box('system', 'System', '<div class="qh-group qh-system"></div>')}
+  ${box('wifi', 'Wi-Fi', `<div class="qh-wifi-list"></div>
+    <div class="qh-wifi-foot"><button class="qh-wifi-rescan" data-do="wifi">${wifiIcon()}<span>Refresh</span></button></div>`)}
+  ${box('confirm', '', `<div class="qh-confirm-actions">
+    <button class="qh-btn" data-do="close">Cancel</button><button class="qh-btn-save" data-do="confirm"></button></div>`)}
+  <div class="qh-toast"></div>`;
+
+const boxOf = name => $(`[data-box="${name}"]`);
+const open = name => boxOf(name).classList.add('open');
+function close(name) {
+  if (!(updating && name === 'update')) boxOf(name).classList.remove('open');
+}
+function confirm(question, yes, action) {
+  boxOf('confirm').querySelector('.qh-title').textContent = question;
+  $('[data-do="confirm"]').textContent = yes;
+  onConfirm = action;
+  open('confirm');
+}
+function toast(message) {
+  $('.qh-toast').textContent = message;
+  $('.qh-toast').classList.add('show');
+  setTimeout(() => $('.qh-toast').classList.remove('show'), 5000);
+}
+
+function render() {
+  const dark = state['qh-theme'] === 'dark', tint = state['qh-hue'] ? `hue-rotate(${state['qh-hue']}deg)` : '';
+  host.classList.toggle('theme-dark', dark);
+  host.style.filter = tint;
+  if (location.href === HOME) {
+    document.documentElement.classList.toggle('theme-dark', dark);
+    document.body.style.filter = tint;
+  }
+  root.querySelectorAll('.qh-dot').forEach(dot => dot.classList.toggle('active', dot.classList.contains('dark') === dark));
+  $('[data-set="hue"]').value = state['qh-hue'];
+  $('[data-set="sleep"]').value = state['qh-screen-idle'];
+  $('.qh-dock-panel').innerHTML = `<button class="qh-app" data-do="go" data-v="${HOME}">
+    <span class="qh-app-icon qh-home-icon">${ICONS.home}</span><span class="qh-app-name">Home</span></button><div class="qh-dock-sep"></div>`
+    + visibleApps().map(app => `<button class="qh-app" data-do="go" data-v="${esc(app.url)}">
+    <span class="qh-app-icon" style="${gradient(app)}">${app.icon || esc(app.name[0].toUpperCase())}</span>
+    <span class="qh-app-name">${esc(app.name)}</span></button>`).join('');
+  $('.qh-manage-list').innerHTML = allApps().map(app => `<div class="qh-manage-row">
+    <span class="qh-manage-dot" style="${gradient(app)}">${app.icon || ''}</span><span class="qh-manage-name">${esc(app.name)}</span>
+    ${app === DOCS ? '' : `<button class="qh-manage-act" data-do="edit" data-v="${app.id}" title="Edit">${ICONS.edit}</button>
+    <button class="qh-manage-act" data-do="remove" data-v="${app.id}" title="Remove">${ICONS.trash}</button>`}
+    ${toggle('show', app.id, visibleApps().includes(app))}</div>`).join('');
+  placeBar(state['qh-bar-pos']);
+}
+function renderPicks() {
+  $('.qh-colours').innerHTML = COLOURS.map(([c1, c2], i) => `<button type="button" data-do="colour" data-v="${i}"
+    class="qh-pick ${c1 === draft.c1 ? 'active' : ''}" style="${gradient({ c1, c2 })}"></button>`).join('');
+  $('.qh-app-icons').innerHTML = APP_ICONS.map((svg, i) => `<button type="button" data-do="icon" data-v="${i}"
+    class="qh-pick ${svg === (draft.icon || '') ? 'active' : ''}">${svg || 'A'}</button>`).join('');
+}
+
+function placeBar(position) {
+  if (!position) return;
+  const bar = $('.qh-bar'), clamp = (value, space) => Math.max(4, Math.min(value, space - 4)) + 'px';
+  bar.style.right = 'auto';
+  bar.style.left = clamp(position.x, innerWidth - bar.offsetWidth);
+  bar.style.top = clamp(position.y, innerHeight - bar.offsetHeight);
+}
+$('.qh-grip').addEventListener('pointerdown', down => {
+  const bar = $('.qh-bar').getBoundingClientRect(), grip = down.currentTarget;
+  grip.setPointerCapture(down.pointerId);
+  grip.onpointermove = e => placeBar({ x: bar.left + e.clientX - down.clientX, y: bar.top + e.clientY - down.clientY });
+  grip.onlostpointercapture = () => {
+    grip.onpointermove = null;
+    const { left, top } = $('.qh-bar').getBoundingClientRect();
+    save('qh-bar-pos', { x: left, y: top });
   };
+});
 
-  var BUILTINS = (window.QH_BUILTINS || []).map(function (a) { return { id: a.id, name: a.name, url: a.url, c1: a.c1, c2: a.c2, icon: a.icon, builtin: true }; });
+function tick() {
+  const now = new Date(), format = options => now.toLocaleString('en-GB', options).replace(',', '');
+  $('.qh-time').textContent = format({ weekday: 'short', day: 'numeric', month: 'short' }) + '\u2002'
+    + format({ hour: '2-digit', minute: '2-digit' });
+  $('.qh-date').textContent = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function showBattery(battery) {
+  const percent = Math.round(battery.level * 100) + '%';
+  const minutes = Math.round((battery.charging ? battery.chargingTime : battery.dischargingTime) / 60);
+  const left = minutes && isFinite(minutes) ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : '';
+  $('.qh-batt-fill').setAttribute('width', 15 * battery.level);
+  $('.qh-batt-bolt').style.display = battery.charging ? '' : 'none';
+  $('.qh-batt-pct').textContent = percent;
+  $('.qh-bar [data-do="system"]').title = percent + (battery.charging ? ' charging' : '')
+    + (left && ` · ${left} ${battery.charging ? 'to full' : 'left'}`);
+}
+function showOnline() {
+  $('.qh-bar [data-do="wifi"]').style.opacity = navigator.onLine ? '' : 0.35;
+  $('.qh-wifi-btn').classList.toggle('connected', navigator.onLine);
+}
+async function readSystem() {
+  const reply = await helper('/system'), info = reply.ok ? JSON.parse(reply.body) : {};
+  $('[data-set="brightness"]').value = info.brightness || 100;
+  $('[data-set="speed"]').value = info.speed || 0;
+  $('[data-v="natural"]').checked = info.natural;
+  $('[data-v="tap"]').checked = info.tap;
+  $('.qh-system').innerHTML = row('Battery', `<span>${$('.qh-bar [data-do="system"]').title}</span>`)
+    + (info.health ? row('Battery health', `<span>${info.health}% of new</span>`) : '')
+    + (info.temp ? row('Heat', `<span>${info.temp}°C · ${info.temp < 60 ? 'Cool' : info.temp < 80 ? 'Warm' : 'Hot'}</span>`) : '');
+}
 
-  var state = { theme: 'purple', brightness: 100, hue: 0, tz: '', user: [], hidden: [], homeUrl: 'http://127.0.0.1:8137/home', barPos: null, screenIdle: 300 };
-
-  var SLEEP_SECS = [0, 30, 60, 120, 300];
-  var SLEEP_LABELS = ['Off', '30 sec', '1 min', '2 min', '5 min'];
-  var pendingUpdate = null;
-  var _updFallback = null, _updating = false, _applySent = false;
-  var pickedColor = SWATCHES[1];
-  var pickedIcon = null;
-  var editingId = null;
-  var _confirmYes = null;
-
-  function loadState(cb) {
-    try {
-      chrome.storage.local.get(['qh-theme', 'qh-brightness', 'qh-hue', 'qh-tz', 'qh-user-apps', 'qh-hidden-apps', 'qh-bar-pos', 'qh-screen-idle'], function (v) {
-        if (!chrome.runtime.lastError) {
-          v = v || {};
-          if (THEMES.indexOf(v['qh-theme']) >= 0) state.theme = v['qh-theme'];
-          if (v['qh-brightness']) state.brightness = parseInt(v['qh-brightness'], 10) || 100;
-          state.hue = parseHue(v['qh-hue']);
-          state.tz = v['qh-tz'] || '';
-          if (Array.isArray(v['qh-user-apps'])) state.user = v['qh-user-apps'];
-          if (Array.isArray(v['qh-hidden-apps'])) state.hidden = v['qh-hidden-apps'];
-          if (v['qh-bar-pos'] && typeof v['qh-bar-pos'] === 'object') state.barPos = v['qh-bar-pos'];
-          if (typeof v['qh-screen-idle'] === 'number') state.screenIdle = v['qh-screen-idle'];
-        }
-        cb();
-      });
-    } catch (e) { cb(); }
+async function checkUpdate() {
+  if (updating) return;
+  showUpdate('Checking…');
+  try {
+    const latest = await (await fetch(`${REMOTE}?t=${Date.now()}`, { cache: 'no-store' })).json();
+    pending = latest.version === LOCAL.version ? null : latest;
+    showUpdate(pending ? `Version ${pending.version} is ready.` : 'You’re up to date.');
+  } catch {
+    showUpdate('Couldn’t check. Is the Wi-Fi on?');
   }
-  function save(o) { try { chrome.storage.local.set(o); } catch (e) {} }
-  function helper(path, cb, opts) { try { chrome.runtime.sendMessage({ type: 'helper', path: path, method: opts && opts.method, body: opts && opts.body }, function (res) { if (cb) cb(res || { ok: false, reason: (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'no-sw' }); }); } catch (e) { if (cb) cb({ ok: false, reason: String(e) }); } }
+}
+function showUpdate(status) {
+  $('.qh-version').classList.toggle('has-update', !!pending);
+  $('.qh-update-emoji').textContent = (pending || LOCAL).emoji;
+  $('.qh-update-emoji').classList.toggle('qh-working', updating);
+  $('.qh-update-status').textContent = status;
+  $('[data-do="update"]').hidden = !pending || updating;
+  $('[data-do="check"]').hidden = updating;
+}
+async function applyUpdate() {
+  updating = true;
+  showUpdate('Updating… the screen will go dark and come back on its own.');
+  save('qh-updating-to', pending.version);
+  const reply = await helper('/apply-update', { version: pending.version });
+  if (reply.ok) return;
+  updating = false;
+  save('qh-updating-to', '');
+  showUpdate('That update isn’t ready yet. Nothing was changed. Try again in a few minutes.');
+}
 
-  function allApps() { return BUILTINS.concat(state.user); }
+const wifiSay = message => { $('.qh-wifi-list').innerHTML = `<div class="qh-wifi-msg">${esc(message)}</div>`; };
+async function scanWifi() {
+  wifiSay('Looking for networks…');
+  const reply = await helper('/wifi-list');
+  if (!reply.ok) return wifiSay('Couldn’t read Wi-Fi. Tap Refresh.');
+  const found = JSON.parse(reply.body);
+  networks = found.networks;
+  if (found.radio) return renderWifi();
+  wifiSay('Wi-Fi is off.');
+  $('.qh-wifi-msg').innerHTML += '<br><button class="qh-btn-save" data-do="wifi-on">Turn Wi-Fi on</button>';
+}
+function renderWifi(asking, wrong) {
+  if (!networks.length) return wifiSay('No networks found. Tap Refresh.');
+  $('.qh-wifi-list').innerHTML = networks.map(n => `<div class="qh-wifi-row ${n.active ? 'connected' : ''}"
+    ${n.active ? '' : `data-do="join" data-v="${esc(n.ssid)}"`}>${wifiIcon(n.signal)}<span class="qh-wifi-name">${esc(n.ssid)}</span>
+    ${n.active ? '<button class="qh-wifi-off" data-do="leave">Disconnect</button>' : ''}
+    ${n.saved ? `<button class="qh-wifi-off" data-do="forget" data-v="${esc(n.ssid)}">Forget</button>` : ''}
+    ${n.active ? ICONS.check : n.secure ? ICONS.lock : ''}</div>
+    ${n.ssid !== asking ? '' : `<form class="qh-wifi-edit" data-form="wifi" data-v="${esc(n.ssid)}">
+      <input class="qh-input" type="password" name="password" autocomplete="off" required
+        placeholder="${wrong ? 'That didn’t work. Try again' : 'Password'}"><button class="qh-btn-save">Connect</button></form>`}`).join('');
+  $('.qh-wifi-edit input')?.focus();
+}
+async function joinWifi(ssid, password) {
+  wifiSay(`Connecting to ${ssid}…`);
+  const reply = await helper('/wifi-connect', { ssid, password });
+  if (reply.ok) return scanWifi();
+  if (reply.body === 'needs-password') return renderWifi(ssid, password);
+  wifiSay(reply.body || 'Couldn’t connect. Try again.');
+}
+async function wifiThen(path, body) {
+  wifiSay('One moment…');
+  await helper(path, body);
+  setTimeout(scanWifi, 1000);
+}
 
-  function isHidden(id) { return state.hidden.indexOf(id) >= 0; }
-  function visibleApps() { return allApps().filter(function (a) { return !isHidden(a.id); }); }
-  function toggleHidden(id) {
-    if (isHidden(id)) {
-      state.hidden = state.hidden.filter(function (x) { return x !== id; });
-    } else {
-      if (visibleApps().length <= 1) { renderManage(); return; }
-      state.hidden = state.hidden.concat([id]);
-    }
-    save({ 'qh-hidden-apps': state.hidden }); renderApps(); renderManage();
+const actions = {
+  close: (_, el) => close(el.closest('.qh-overlay').dataset.box),
+  confirm: () => { close('confirm'); onConfirm(); },
+  dock: () => $('.qh-dock-panel').classList.toggle('open'),
+  go: url => { location.href = url; },
+  settings: () => { open('settings'); readSystem(); },
+  preferences: () => { open('preferences'); readSystem(); },
+  system: () => { open('system'); readSystem(); },
+  version: () => { open('update'); checkUpdate(); },
+  check: checkUpdate,
+  update: applyUpdate,
+  terminal: () => confirm('Open the support terminal?', 'Open', () => helper('/terminal', {})),
+  sleep: () => helper('/sleep', {}),
+  restart: () => confirm('Restart the laptop?', 'Restart', () => helper('/reboot', {})),
+  poweroff: () => confirm('Turn the laptop off?', 'Turn off', () => helper('/poweroff', {})),
+  theme: value => { save('qh-theme', value); helper('/prefs', { dark: value === 'dark' }); },
+  pref: (name, el) => helper('/prefs', { [name]: el.checked }),
+  show: (id, el) => {
+    const hidden = state['qh-hidden-apps'].filter(other => other !== id);
+    if (el.checked) save('qh-hidden-apps', hidden);
+    else if (visibleApps().length > 1) save('qh-hidden-apps', [...hidden, id]);
+    else el.checked = true;
+  },
+  edit: id => {
+    draft = { c1: COLOURS[1][0], c2: COLOURS[1][1], name: '', url: '', ...state['qh-user-apps'].find(app => app.id === id) };
+    boxOf('app').querySelector('.qh-title').textContent = id ? 'Edit app' : 'Add app';
+    $('[name="name"]').value = draft.name;
+    $('[name="url"]').value = draft.url;
+    renderPicks();
+    open('app');
+  },
+  remove: id => save('qh-user-apps', state['qh-user-apps'].filter(app => app.id !== id)),
+  colour: i => { [draft.c1, draft.c2] = COLOURS[i]; renderPicks(); },
+  icon: i => { draft.icon = APP_ICONS[i]; renderPicks(); },
+  wifi: () => { open('wifi'); scanWifi(); },
+  'wifi-on': () => wifiThen('/wifi-on', {}),
+  join: ssid => joinWifi(ssid),
+  leave: () => confirm('Disconnect from this Wi-Fi?', 'Disconnect', () => wifiThen('/wifi-disconnect', {})),
+  forget: ssid => confirm(`Forget ${ssid}?`, 'Forget', () => wifiThen('/wifi-forget', { ssid }))
+};
+const settings = {
+  hue: value => save('qh-hue', +value),
+  sleep: value => save('qh-screen-idle', +value),
+  brightness: value => helper('/brightness', { value: +value }),
+  speed: value => helper('/prefs', { speed: +value })
+};
+const forms = {
+  app: form => {
+    const url = form.url.value.trim().replace(/^(?!https?:\/\/)/i, 'https://');
+    if (!URL.canParse(url)) return form.url.focus();
+    const app = { ...draft, name: form.name.value.trim(), url, id: draft.id || 'u' + Date.now().toString(36) };
+    save('qh-user-apps', draft.id ? state['qh-user-apps'].map(old => old.id === app.id ? app : old) : [...state['qh-user-apps'], app]);
+    close('app');
+  },
+  wifi: form => joinWifi(form.dataset.v, form.password.value)
+};
+
+root.addEventListener('click', e => {
+  if (!e.isTrusted) return;
+  const el = e.target.closest('[data-do]');
+  if (el?.dataset.do !== 'dock') $('.qh-dock-panel').classList.remove('open');
+  if (e.target.dataset.box) close(e.target.dataset.box);
+  else if (el) actions[el.dataset.do](el.dataset.v, el);
+});
+root.addEventListener('input', e => {
+  const el = e.target, { set } = el.dataset;
+  if (!set) return;
+  clearTimeout(settling);
+  settling = setTimeout(() => settings[set](el.value), set === 'hue' ? 0 : 100);
+});
+root.addEventListener('submit', e => {
+  e.preventDefault();
+  forms[e.target.dataset.form](e.target);
+});
+for (const type of ['keydown', 'keypress', 'keyup']) host.addEventListener(type, e => e.stopPropagation());
+document.addEventListener('click', e => e.target !== host && $('.qh-dock-panel').classList.remove('open'), true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') root.querySelectorAll('.qh-overlay').forEach(el => close(el.dataset.box));
+}, true);
+
+$('link').onload = () => host.style.setProperty('visibility', 'visible', 'important');
+document.documentElement.append(host);
+chrome.storage.onChanged.addListener(changes => {
+  for (const key in changes) if (key in state) state[key] = changes[key].newValue;
+  render();
+});
+chrome.storage.local.get(state).then(saved => {
+  Object.assign(state, saved);
+  render();
+  if (saved['qh-blocked-at']) toast('Sorry, that site is blocked.');
+  if (saved['qh-updating-to'] === LOCAL.version) toast(`Updated. You’re now on ${LOCAL.emoji} version ${LOCAL.version}.`);
+  chrome.storage.local.remove(['qh-blocked-at', 'qh-updating-to']);
+});
+navigator.getBattery?.().then(battery => {
+  for (const event of ['level', 'charging', 'chargingtime', 'dischargingtime']) {
+    battery.addEventListener(event + 'change', () => showBattery(battery));
   }
-
-  function publishApps() { try { save({ 'qh-app-urls': allApps().map(function (a) { return a.url; }) }); } catch (e) {} }
-  function grad(c1, c2) { return 'linear-gradient(145deg,' + c1 + ',' + c2 + ')'; }
-  function gradOf(a) { return grad(a.c1 || '#cdbce6', a.c2 || '#b083e0'); }
-  function normalizeUrl(raw) { var s = (raw || '').trim(); if (!s) return ''; if (!/^https?:\/\//i.test(s)) s = 'https://' + s; try { new URL(s); return s; } catch (e) { return ''; } }
-
-  var host = document.createElement('div');
-  host.id = 'qh-shell-host';
-
-  var lock = { position: 'fixed', top: '0', left: '0', right: '0', bottom: '0', margin: '0', width: '100%', height: '100%', border: '0', 'pointer-events': 'none', 'z-index': '2147483600', visibility: 'hidden' };
-  for (var k in lock) host.style.setProperty(k, lock[k], 'important');
-
-  var root = host.attachShadow({ mode: 'closed' });
-  var link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = chrome.runtime.getURL('shell.css');
-
-  function revealShell() { host.style.setProperty('visibility', 'visible', 'important'); try { applyBarPos(); } catch (e) {} }
-  link.addEventListener('load', revealShell);
-  setTimeout(revealShell, 1500);
-
-  var ui = document.createElement('div');
-  ui.innerHTML =
-    '<div class="qh-screen-filter"></div>' +
-    '<div class="qh-bar">' +
-      '<span class="qh-grip" title="Drag to move the bar">' + I.grip + '</span>' +
-      '<button class="qh-icon" data-act="wifi" title="Wi-Fi">' + I.wifi + '</button>' +
-      '<button class="qh-icon" data-act="battery" title="Battery">' + I.battery + '</button>' +
-      '<span class="qh-batt-pct"></span>' +
-      '<button class="qh-icon" data-act="settings" title="Settings">' + I.gear + '</button>' +
-      '<button class="qh-icon qh-version" data-act="version" title="Version"><span class="qh-emoji">' + LOCAL.emoji + '</span></button>' +
-      '<span class="qh-time"></span>' +
-    '</div>' +
-    '<button class="qh-dock-btn" title="Apps">' + I.apps + '</button>' +
-    '<div class="qh-dock-panel"></div>' +
-
-    '<div class="qh-overlay" data-ov="settings"><div class="qh-card">' +
-      '<div class="qh-head"><div class="qh-title">Settings</div><button class="qh-close" data-close="settings">&#x2715;</button></div>' +
-      '<div class="qh-section">Device</div><div class="qh-group">' +
-        '<div class="qh-row"><div class="qh-hue-row"><div class="qh-label">Tint</div><input type="range" min="0" max="360" class="qh-hue"></div><div class="qh-theme-col"><div class="qh-label">Theme</div><div class="qh-theme-dots"></div></div></div>' +
-        '<div class="qh-row col"><div class="qh-two-btns">' +
-          '<button class="qh-pwr click qh-wifi-btn" data-act="wifi" title="Wi-Fi">' + I.wifi + '<span>Wi-Fi</span></button>' +
-          '<button class="qh-pwr click" data-act="terminal" title="Open terminal">' + I.terminal + '<span>Terminal</span></button>' +
-        '</div></div>' +
-        '<div class="qh-row col"><div class="qh-label">Brightness</div><input type="range" min="35" max="100" class="qh-brightness"></div>' +
-        '<div class="qh-row col"><div class="qh-two">' +
-          '<div class="qh-two-field"><div class="qh-label">Screen sleep</div><select class="qh-sleep"></select></div>' +
-          '<div class="qh-two-field"><div class="qh-label">Region</div><select class="qh-region"></select></div>' +
-        '</div></div>' +
-      '</div>' +
-      '<div class="qh-section">Apps</div><div class="qh-group">' +
-        '<div class="qh-manage-list"></div>' +
-        '<div class="qh-add-row"><button class="qh-btn-save qh-add-open">Add app</button></div>' +
-      '</div>' +
-      '<div class="qh-section">Power</div><div class="qh-group">' +
-        '<div class="qh-power-row">' +
-          '<button class="qh-pwr click" data-act="sleep" title="Sleep">' + I.sleep + '<span>Sleep</span></button>' +
-          '<button class="qh-pwr click" data-act="restart" title="Restart">' + I.restart + '<span>Restart</span></button>' +
-          '<button class="qh-pwr click danger" data-act="poweroff" title="Power off">' + I.poweroff + '<span>Off</span></button>' +
-          '<button class="qh-pwr click" data-act="system" title="Heat and battery">' + I.battery + '<span>System</span></button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="qh-foot">Quill Haven ' + esc(LOCAL.version) + ' ' + LOCAL.emoji + '</div>' +
-    '</div></div>' +
-
-    '<div class="qh-overlay" data-ov="addapp"><div class="qh-card qh-card-sm">' +
-      '<div class="qh-head"><div class="qh-title qh-add-title">Add app</div><button class="qh-close" data-close="addapp">&#x2715;</button></div>' +
-      '<div class="qh-add-inline">' +
-        '<input class="qh-input qh-add-name" placeholder="Name (e.g. Notion)" maxlength="24" autocomplete="off">' +
-        '<input class="qh-input qh-add-url" placeholder="Website (e.g. notion.so)" autocomplete="off">' +
-        '<div class="qh-pick-label">Colour</div><div class="qh-swatches"></div>' +
-        '<div class="qh-pick-label">Icon</div><div class="qh-icons"></div>' +
-        '<div class="qh-add-actions"><button class="qh-btn-save qh-add-save">Add app</button></div>' +
-      '</div>' +
-    '</div></div>' +
-
-    '<div class="qh-overlay" data-ov="update"><div class="qh-card">' +
-      '<div class="qh-head"><div class="qh-title"><svg width="190" viewBox="61 -747 9777 789" role="img" aria-label="Quill Haven" fill="currentColor"><path d="M535 -33H809V0H485ZM71 -352Q71 -426 99 -492Q127 -557 176 -607Q226 -657 292 -686Q357 -714 431 -714Q506 -714 571 -686Q636 -657 686 -607Q736 -557 764 -492Q793 -426 793 -352Q793 -278 764 -212Q736 -147 686 -98Q636 -48 571 -20Q506 8 431 8Q357 8 292 -18Q226 -45 176 -94Q127 -142 99 -208Q71 -274 71 -352ZM106 -351Q106 -283 131 -224Q156 -165 200 -120Q245 -75 304 -50Q363 -25 429 -25Q498 -25 558 -50Q617 -75 662 -120Q706 -165 732 -224Q758 -284 758 -352Q758 -420 732 -479Q707 -538 662 -584Q617 -629 558 -655Q498 -681 431 -681Q362 -681 302 -654Q243 -628 199 -582Q155 -536 130 -476Q106 -417 106 -351ZM1328 -235Q1328 -169 1354 -122Q1380 -75 1426 -50Q1471 -25 1529 -25Q1588 -25 1634 -50Q1680 -75 1706 -122Q1733 -169 1733 -235V-706H1766V-232Q1766 -155 1734 -102Q1703 -48 1650 -20Q1596 8 1529 8Q1462 8 1409 -20Q1356 -48 1325 -102Q1294 -155 1294 -232V-706H1328ZM2296 -706H2330V0H2296ZM2862 -706H2896V-33H3292V0H2862ZM3759 -706H3793V-33H4189V0H3759ZM5772 -706V0H5738V-339H5294V0H5260V-706H5294V-371H5738V-706ZM6244 0 6540 -737H6543L6838 0H6800L6531 -682L6554 -693L6278 0ZM6377 -281H6706L6714 -249H6370ZM7286 -706 7555 -21 7537 -23 7802 -706H7840L7543 32L7247 -706ZM8308 -706H8736V-673H8342V-372H8697V-340H8342V-33H8750V0H8308ZM9827 15 9267 -640 9276 -650 9277 0H9243V-719H9245L9808 -58L9796 -56V-706H9828V15Z"/></svg></div><button class="qh-close" data-close="update">&#x2715;</button></div>' +
-      '<div class="qh-update-body">' +
-        '<div class="qh-update-emoji">' + LOCAL.emoji + '</div>' +
-        '<div class="qh-update-version">You have version ' + esc(LOCAL.version) + '</div>' +
-        '<div class="qh-update-status">You’re up to date.</div>' +
-        '<button class="qh-btn-save qh-update-now" style="display:none;">Update now</button>' +
-        '<button class="qh-update-check">Check for updates</button>' +
-        '<div class="qh-update-wait"></div>' +
-      '</div>' +
-    '</div></div>' +
-
-    '<div class="qh-overlay" data-ov="confirm"><div class="qh-card qh-card-sm">' +
-      '<div class="qh-confirm-body">' +
-        '<div class="qh-confirm-msg"></div>' +
-        '<div class="qh-confirm-actions">' +
-          '<button class="qh-confirm-cancel">Cancel</button>' +
-          '<button class="qh-btn-save qh-confirm-yes">Confirm</button>' +
-        '</div>' +
-      '</div>' +
-    '</div></div>' +
-
-    '<div class="qh-overlay" data-ov="system"><div class="qh-card qh-card-sm">' +
-      '<div class="qh-head"><div class="qh-title">System</div><button class="qh-close" data-close="system">&#x2715;</button></div>' +
-      '<div class="qh-group qh-system"></div>' +
-    '</div></div>' +
-
-    '<div class="qh-overlay" data-ov="wifi"><div class="qh-card qh-card-sm">' +
-      '<div class="qh-head"><div class="qh-title">Wi-Fi</div>' +
-        '<button class="qh-close" data-close="wifi">&#x2715;</button></div>' +
-      '<div class="qh-wifi-list"></div>' +
-      '<div class="qh-wifi-foot"><button class="qh-wifi-rescan">' + I.wifi + '<span>Refresh</span></button></div>' +
-    '</div></div>';
-
-  root.appendChild(link);
-  while (ui.firstChild) root.appendChild(ui.firstChild);
-  var $ = function (s) { return root.querySelector(s); };
-  var $$ = function (s) { return root.querySelectorAll(s); };
-
-  function applyLook() {
-
-    THEMES.forEach(function (t) { host.classList.remove('theme-' + t); document.documentElement.classList.remove('theme-' + t); });
-    if (state.theme !== 'purple') { host.classList.add('theme-' + state.theme); document.documentElement.classList.add('theme-' + state.theme); }
-    var hueOn = state.hue && (state.theme === 'purple' || state.theme === 'dark');
-    host.style.filter = hueOn ? 'hue-rotate(' + state.hue + 'deg)' : '';
-    document.documentElement.classList.toggle('qh-hue-on', !!hueOn);
-    document.documentElement.style.setProperty('--qh-hue', state.hue + 'deg');
-    var hr = $('.qh-hue-row'); if (hr) hr.style.display = (state.theme === 'purple' || state.theme === 'dark') ? '' : 'none';
-    var f = $('.qh-screen-filter');
-    var op = (100 - state.brightness) / 100 * 0.6;
-    if (f) f.style.opacity = String(op);
-  }
-
-  function goHome() { if (state.homeUrl) window.location.href = state.homeUrl; else helper('/go-home'); }
-  function renderApps() {
-    var panel = $('.qh-dock-panel'); if (!panel) return;
-    var html = '<button class="qh-app" data-home="1"><span class="qh-app-icon qh-home-icon">' + I.home + '</span><span class="qh-app-name">Home</span></button><div class="qh-dock-sep"></div>';
-    visibleApps().forEach(function (a) {
-      var inner = a.icon ? a.icon : '<span class="qh-app-letter">' + esc((a.name[0] || '?').toUpperCase()) + '</span>';
-      html += '<button class="qh-app" data-url="' + esc(a.url) + '"><span class="qh-app-icon" style="background:' + gradOf(a) + '">' + inner + '</span><span class="qh-app-name">' + esc(a.name) + '</span></button>';
-    });
-    panel.innerHTML = html;
-    panel.querySelector('[data-home]').addEventListener('click', function () { closePanel(); goHome(); });
-    [].forEach.call(panel.querySelectorAll('[data-url]'), function (b) {
-      b.addEventListener('click', function () { window.location.href = b.getAttribute('data-url'); });
-    });
-  }
-  function removeApp(id) { state.user = state.user.filter(function (a) { return a.id !== id; }); state.hidden = state.hidden.filter(function (x) { return x !== id; }); save({ 'qh-user-apps': state.user, 'qh-hidden-apps': state.hidden }); publishApps(); renderApps(); renderManage(); }
-  function openPanel() { renderApps(); $('.qh-dock-panel').classList.add('open'); }
-  function closePanel() { var p = $('.qh-dock-panel'); if (p) p.classList.remove('open'); }
-  function togglePanel() { var p = $('.qh-dock-panel'); if (p.classList.contains('open')) closePanel(); else openPanel(); }
-
-  function pickOne(sel, btn) { [].forEach.call($$(sel), function (s) { s.classList.remove('active'); }); btn.classList.add('active'); }
-  function buildSwatches() {
-    var wrap = $('.qh-swatches'); if (!wrap) return; wrap.innerHTML = '';
-    SWATCHES.forEach(function (c) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'qh-swatch' + (pickedColor[0] === c[0] && pickedColor[1] === c[1] ? ' active' : '');
-      b.innerHTML = '<span style="background:' + grad(c[0], c[1]) + '"></span>';
-      b.addEventListener('click', function () { pickedColor = c; pickOne('.qh-swatch', b); });
-      wrap.appendChild(b);
-    });
-  }
-  function buildIcons() {
-    var wrap = $('.qh-icons'); if (!wrap) return; wrap.innerHTML = '';
-    function choice(label, ico, active) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.title = label;
-      b.className = 'qh-icon-choice' + (active ? ' active' : '');
-      b.innerHTML = ico || '<span class="qh-ic-letter">A</span>';
-      b.addEventListener('click', function () { pickedIcon = ico || null; pickOne('.qh-icon-choice', b); });
-      wrap.appendChild(b);
-    }
-    choice('Letter', null, !pickedIcon);
-    ICONS.forEach(function (ic) { choice(ic.id, ic.svg, pickedIcon === ic.svg); });
-  }
-
-  function renderManage() {
-    var list = $('.qh-manage-list'); if (!list) return;
-    list.innerHTML = allApps().map(function (a) {
-      var on = !isHidden(a.id);
-      return '<div class="qh-manage-row">' +
-        '<span class="qh-manage-dot" style="background:' + gradOf(a) + '">' + (a.icon || '') + '</span>' +
-        '<span class="qh-manage-name">' + esc(a.name) + '</span>' +
-        (a.builtin ? '' :
-          '<button class="qh-manage-act" data-edit="' + esc(a.id) + '" title="Edit">' + I.edit + '</button>' +
-          '<button class="qh-manage-act qh-manage-del" data-mx="' + esc(a.id) + '" title="Remove">' + I.trash + '</button>') +
-        '<label class="qh-switch qh-mini-switch" title="Show in dock"><input type="checkbox" data-tog="' + esc(a.id) + '"' + (on ? ' checked' : '') + '><span class="qh-slider"></span></label>' +
-      '</div>';
-    }).join('');
-    [].forEach.call(list.querySelectorAll('[data-tog]'), function (t) { t.addEventListener('change', function () { toggleHidden(t.getAttribute('data-tog')); }); });
-    [].forEach.call(list.querySelectorAll('[data-mx]'), function (x) { x.addEventListener('click', function () { removeApp(x.getAttribute('data-mx')); }); });
-    [].forEach.call(list.querySelectorAll('[data-edit]'), function (e) { e.addEventListener('click', function () { var id = e.getAttribute('data-edit'); openAddapp(state.user.filter(function (x) { return x.id === id; })[0]); }); });
-  }
-
-  function openAddapp(a) { editingId = a ? a.id : null; fillAddForm(a || null); openOverlay('addapp'); }
-  function fillAddForm(a) {
-    var t = $('.qh-add-title'); if (t) t.textContent = a ? 'Edit app' : 'Add app';
-    var sv = $('.qh-add-save'); if (sv) sv.textContent = a ? 'Save' : 'Add app';
-    var nm = $('.qh-add-name'), ur = $('.qh-add-url');
-    if (nm) nm.value = a ? a.name : '';
-    if (ur) ur.value = a ? a.url : '';
-
-    pickedColor = (a && a.c1) ? [a.c1, a.c2 || a.c1] : SWATCHES[1];
-    pickedIcon = (a && a.icon) ? a.icon : null;
-    buildSwatches(); buildIcons();
-  }
-  function saveAdd() {
-    var name = $('.qh-add-name').value.trim(); var url = normalizeUrl($('.qh-add-url').value);
-    if (!name) { $('.qh-add-name').focus(); return; }
-    if (!url) { $('.qh-add-url').focus(); return; }
-
-    var app = { id: editingId || ('u' + Date.now().toString(36)), name: name, url: url, c1: pickedColor[0], c2: pickedColor[1] };
-    if (pickedIcon) app.icon = pickedIcon;
-    state.user = editingId ? state.user.map(function (a) { return a.id === editingId ? app : a; }) : state.user.concat([app]);
-    save({ 'qh-user-apps': state.user }); publishApps(); renderApps(); renderManage();
-    editingId = null; closeOverlay('addapp');
-  }
-
-  function buildThemeDots() {
-    var wrap = $('.qh-theme-dots'); if (!wrap) return; wrap.innerHTML = '';
-    THEMES.forEach(function (t) {
-      var b = document.createElement('button');
-      b.className = 'qh-dot ' + t + (t === state.theme ? ' active' : ''); b.title = THEME_LABELS[t] || t; b.innerHTML = '<span></span>';
-      b.addEventListener('click', function () { state.theme = t; save({ 'qh-theme': t }); pickOne('.qh-dot', b); applyLook(); });
-      wrap.appendChild(b);
-    });
-  }
-  function syncControls() {
-    var br = $('.qh-brightness'); if (br) br.value = state.brightness;
-    var hue = $('.qh-hue'); if (hue) hue.value = state.hue;
-    var rg = $('.qh-region'); if (rg) rg.value = state.tz;
-    var sl = $('.qh-sleep'); if (sl) { var si = SLEEP_SECS.indexOf(state.screenIdle); if (si < 0) si = 4; sl.value = String(si); }
-  }
-
-  function markUpdate(on) { var b = $('.qh-version'); if (b) b.classList.toggle('has-update', on); }
-  function checkUpdate(cb) {
-    fetch(REMOTE_VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (j && j.version && String(j.version) !== LOCAL.version) { pendingUpdate = j; markUpdate(true); } else { pendingUpdate = null; markUpdate(false); }
-      if (cb) cb(true);
-    }).catch(function () { if (cb) cb(false); });
-  }
-
-  function updEls() { return { st: $('.qh-update-status'), now: $('.qh-update-now'), em: $('.qh-update-emoji'),
-    wait: $('.qh-update-wait'), chk: $('.qh-update-check'), cl: $('.qh-overlay[data-ov="update"] .qh-close') }; }
-
-  function checkNow() {
-    if (_updating) return;
-    var u = updEls();
-    if (u.st) u.st.textContent = 'Checking…';
-    if (u.chk) u.chk.disabled = true;
-    checkUpdate(function (ok) {
-      if (u.chk) u.chk.disabled = false;
-      if (!ok) { if (u.st) u.st.textContent = 'Couldn’t check just now — try again in a moment.'; return; }
-      fillUpdate();
-    });
-  }
-  function resetUpdateUI() {
-    if (_updFallback) { clearTimeout(_updFallback); _updFallback = null; }
-    var u = updEls();
-    if (u.em) u.em.classList.remove('qh-working');
-    if (u.wait) { u.wait.classList.remove('err'); u.wait.textContent = ''; }
-    if (u.chk) u.chk.style.display = '';
-    if (u.cl) u.cl.style.visibility = '';
-  }
-  function fillUpdate() {
-    resetUpdateUI();
-    var u = updEls();
-    if (pendingUpdate) {
-      if (u.em) u.em.textContent = pendingUpdate.emoji || LOCAL.emoji;
-      if (u.st) u.st.textContent = 'Version ' + pendingUpdate.version + ' is ready.';
-      if (u.now) u.now.style.display = '';
-    } else {
-      if (u.em) u.em.textContent = LOCAL.emoji;
-      if (u.st) u.st.textContent = 'You’re up to date.';
-      if (u.now) u.now.style.display = 'none';
-    }
-  }
-
-  var PUBLISH_TRIES = 24;
-  function applyUpdate() {
-    if (_updating) return;
-    if (!pendingUpdate || !pendingUpdate.version) return;
-    _updating = true; _applySent = false;
-    var u = updEls();
-    if (u.now) u.now.style.display = 'none';
-    if (u.chk) u.chk.style.display = 'none';
-    if (u.cl) u.cl.style.visibility = 'hidden';
-    if (u.em) u.em.classList.add('qh-working');
-    if (u.wait) { u.wait.classList.remove('err'); u.wait.textContent = ''; }
-    if (u.st) u.st.textContent = 'Getting your update ready…';
-    waitForPublish(String(pendingUpdate.version), 0);
-  }
-
-  function waitForPublish(target, n) {
-    if (!_updating) return;
-    fetch(DELIVERY_CONTENT_URL + '?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.text() : ''; })
-      .then(function (txt) {
-        if (!_updating) return;
-        if (txt && txt.indexOf("version: '" + target + "'") >= 0) { doApply(target); return; }
-        if (n >= PUBLISH_TRIES) { updateFailed('Your update hasn’t finished publishing online yet. Wait a minute, then tap Update again.'); return; }
-        setTimeout(function () { waitForPublish(target, n + 1); }, 5000);
-      })
-      .catch(function () {
-        if (!_updating) return;
-        if (n >= PUBLISH_TRIES) { updateFailed('Couldn’t reach the internet to fetch your update. Check the wifi, then tap Update again.'); return; }
-        setTimeout(function () { waitForPublish(target, n + 1); }, 5000);
-      });
-  }
-
-  function doApply(target) {
-    if (!_updating) return;
-    var u = updEls();
-    if (u.st) u.st.textContent = 'Installing your update… the screen will go dark and come back on its own. Don’t turn it off.';
-    save({ 'qh-updating-to': target });
-    helper('/apply-update', function (res) {
-      if (!res || !res.ok) { updateFailed('Couldn’t reach the updater (' + ((res && res.reason) || 'no-sw') + '). Switch the laptop off and on, then tap Update again.'); return; }
-      _applySent = true;
-    });
-
-    if (_updFallback) clearTimeout(_updFallback);
-    _updFallback = setTimeout(function () {
-      if (_applySent) {
-        if (u.st) u.st.textContent = '';
-        if (u.wait) { u.wait.classList.remove('err'); u.wait.textContent = 'Still working… if the screen doesn’t go dark and come back in a few minutes, switch the laptop off and on — it’ll finish on its own.'; }
-      } else {
-        updateFailed('That took too long to start. Switch the laptop off and on, then tap Update again.');
-      }
-    }, 240000);
-  }
-  function updateFailed(msg) {
-    _updating = false;
-    try { chrome.storage.local.remove('qh-updating-to'); } catch (e) {}
-    if (_updFallback) { clearTimeout(_updFallback); _updFallback = null; }
-    var u = updEls();
-    if (u.em) u.em.classList.remove('qh-working');
-    if (u.st) u.st.textContent = '';
-    if (u.wait) { u.wait.classList.add('err'); u.wait.textContent = msg; }
-    if (u.now) u.now.style.display = '';
-    if (u.chk) u.chk.style.display = '';
-    if (u.cl) u.cl.style.visibility = '';
-  }
-
-  function confirmUpdateLanded() {
-    try {
-      chrome.storage.local.get(['qh-updating-to'], function (v) {
-        if (chrome.runtime.lastError) return;
-        var t = v && v['qh-updating-to'];
-        if (!t) return;
-        var match = String(t) === LOCAL.version;
-        try { chrome.storage.local.remove('qh-updating-to'); } catch (e) {}
-        if (match) showToast('Updated — you’re now on ' + LOCAL.emoji + ' version ' + LOCAL.version + '.');
-      });
-    } catch (e) {}
-  }
-
-  function confirmBlocked() {
-    try {
-      chrome.storage.local.get(['qh-blocked-at'], function (v) {
-        if (chrome.runtime.lastError) return;
-        if (!(v && v['qh-blocked-at'])) return;
-        try { chrome.storage.local.remove('qh-blocked-at'); } catch (e) {}
-        showToast('Sorry — that site is blocked.');
-      });
-    } catch (e) {}
-  }
-  function showToast(msg) {
-    try {
-      var t = document.createElement('div');
-      t.className = 'qh-toast'; t.textContent = msg;
-      root.appendChild(t);
-      requestAnimationFrame(function () { t.classList.add('show'); });
-      setTimeout(function () { t.classList.remove('show'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 400); }, 5000);
-    } catch (e) {}
-  }
-
-  function openOverlay(name) {
-    if (name === 'settings') { buildThemeDots(); renderManage(); syncControls(); }
-    if (name === 'update' && !_updating) fillUpdate();
-    var ov = $('.qh-overlay[data-ov="' + name + '"]'); if (ov) ov.classList.add('open');
-  }
-
-  function askConfirm(msg, yesLabel, onYes) {
-    var m = $('.qh-confirm-msg'); if (m) m.textContent = msg;
-    var y = $('.qh-confirm-yes'); if (y) y.textContent = yesLabel || 'Confirm';
-    _confirmYes = onYes || null;
-    openOverlay('confirm');
-  }
-  function closeOverlay(name) { if (name === 'update' && _updating) return; var ov = $('.qh-overlay[data-ov="' + name + '"]'); if (ov) ov.classList.remove('open'); }
-
-  function closeAll() { [].forEach.call($$('.qh-overlay'), function (o) { if (o.getAttribute('data-ov') === 'update' && _updating) return; o.classList.remove('open'); }); closePanel(); }
-
-  function tick() {
-    var tz = state.tz || undefined, now = new Date(), h, m, wd, date;
-    if (tz) {
-      try {
-        var p = {};
-        new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', weekday: 'short', day: 'numeric', hour12: false }).formatToParts(now).forEach(function (x) { p[x.type] = x.value; });
-        h = parseInt(p.hour, 10) % 24; m = +p.minute; wd = p.weekday; date = +p.day;
-      } catch (e) { tz = null; }
-    }
-    if (!tz) { h = now.getHours(); m = now.getMinutes(); wd = DAYS[now.getDay()]; date = now.getDate(); }
-    var el = $('.qh-time'); if (el) el.textContent = wd + ' ' + date + '  ' + pad(h) + ':' + pad(m);
-  }
-
-  function initBattery() {
-    if (!navigator.getBattery) return;
-    navigator.getBattery().then(function (b) {
-      function sync() {
-        var fill = $('.qh-batt-fill'), bolt = $('.qh-batt-bolt'), icon = $('[data-act="battery"]'), pctEl = $('.qh-batt-pct');
-        var pct = Math.round((b.level || 0) * 100);
-        if (fill) fill.setAttribute('width', String(Math.max(0.5, Math.min(15, 15 * (b.level || 0)))));
-        if (bolt) bolt.style.display = b.charging ? '' : 'none';
-        if (pctEl) pctEl.textContent = pct + '%';
-        if (icon) { var secs = b.charging ? b.chargingTime : b.dischargingTime, extra = ''; if (secs && secs !== Infinity) { var hh = Math.floor(secs / 3600), mm = Math.round((secs % 3600) / 60); extra = ' · ' + (hh ? hh + 'h ' : '') + pad(mm) + 'm ' + (b.charging ? 'to full' : 'left'); } icon.title = pct + '%' + (b.charging ? ' (charging)' : '') + extra; }
-      }
-      b.addEventListener('levelchange', sync); b.addEventListener('chargingchange', sync); b.addEventListener('chargingtimechange', sync); b.addEventListener('dischargingtimechange', sync); sync();
-    }).catch(function () {});
-  }
-
-  function openSystem() {
-    function show(rows) { $('.qh-system').innerHTML = rows.map(function (r) { return '<div class="qh-row"><span class="qh-label">' + r[0] + '</span><span class="qh-label">' + esc(r[1]) + '</span></div>'; }).join(''); }
-    var battery = ['Battery', $('.qh-bar [data-act="battery"]').title.replace('Battery ', '')];
-    show([battery]);
-    openOverlay('system');
-    helper('/system', function (res) {
-      if (!res.ok) return;
-      var d = JSON.parse(res.body), rows = [battery];
-      if (d.health) rows.push(['Battery health', d.health + '% of new']);
-      if (d.temp) rows.push(['Heat', d.temp + '°C · ' + (d.temp < 60 ? 'Cool' : d.temp < 80 ? 'Warm' : 'Hot')]);
-      show(rows);
-    }, { method: 'GET' });
-  }
-
-  function syncWifi() {
-    var on = navigator.onLine !== false;
-    var w = $('.qh-bar [data-act="wifi"]'); if (w) { w.style.opacity = on ? '' : '0.35'; w.title = on ? 'Wi-Fi — connected' : 'Offline'; }
-    var btn = $('.qh-wifi-btn'); if (btn) { btn.classList.toggle('connected', on); btn.title = on ? 'Wi-Fi — connected' : 'Wi-Fi — offline'; }
-  }
-
-  var _wifiConnecting = '';
-  var _lastNets = [], _lastRadio = true;
-
-  function wifiIcon(sig) {
-    var mid = sig >= 35 ? 1 : 0.25, top = sig >= 65 ? 1 : 0.25;
-    return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
-      '<path opacity="' + mid + '" d="M5 12.55a11 11 0 0 1 14.08 0"/>' +
-      '<path opacity="' + top + '" d="M1.42 9a16 16 0 0 1 21.16 0"/>' +
-      '<path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>' +
-      '<circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>';
-  }
-  function openWifi() { openOverlay('wifi'); scanWifi(); }
-  function scanWifi() {
-    var list = $('.qh-wifi-list'); if (!list) return;
-    list.innerHTML = '<div class="qh-wifi-msg">Looking for networks…</div>';
-    helper('/wifi-list', function (res) {
-      if (!res || !res.ok) { list.innerHTML = '<div class="qh-wifi-msg">Couldn’t read Wi-Fi. Tap Refresh.</div>'; return; }
-      var nets = [], radio = true;
-      try { var d = JSON.parse(res.body || '{}'); nets = d.networks || []; if (d.radio === false) radio = false; } catch (e) {}
-      _lastNets = nets; _lastRadio = radio;
-      renderWifi(nets, radio);
-    }, { method: 'GET' });
-  }
-  function renderWifi(nets, radio) {
-    var list = $('.qh-wifi-list'); if (!list) return;
-
-    if (radio === false) {
-      list.innerHTML = '<div class="qh-wifi-msg">Wi-Fi is off.</div><div style="text-align:center;padding:0 0 14px;"><button class="qh-btn-save qh-wifi-on">Turn Wi-Fi on</button></div>';
-      var onb = list.querySelector('.qh-wifi-on');
-      if (onb) onb.addEventListener('click', function (e) { if (e.isTrusted === false) return; turnWifiOn(); });
-      return;
-    }
-    if (!nets.length) { list.innerHTML = '<div class="qh-wifi-msg">No networks found. Tap Refresh.</div>'; return; }
-    var html = '';
-    nets.filter(function (n) { return n.active; }).forEach(function (n) {
-      html += '<div class="qh-wifi-row connected"><span class="qh-wifi-name">' + wifiIcon(n.signal) + '<span>' + esc(n.ssid) + '<em>Connected</em></span></span><span class="qh-wifi-side"><span class="qh-wifi-tick">' + I.check + '</span><button class="qh-wifi-off" data-ssid="' + esc(n.ssid) + '">Disconnect</button><button class="qh-wifi-off qh-wifi-forget" data-ssid="' + esc(n.ssid) + '">Forget</button></span></div>';
-    });
-    var rest = nets.filter(function (n) { return !n.active; });
-    if (rest.length) html += '<div class="qh-wifi-label">Other networks</div>';
-    rest.forEach(function (n) {
-
-      var forget = n.saved ? '<span class="qh-wifi-off qh-wifi-forget" data-ssid="' + esc(n.ssid) + '" role="button">Forget</span>' : '';
-      html += '<button class="qh-wifi-row" data-ssid="' + esc(n.ssid) + '" data-secure="' + (n.secure ? '1' : '') + '"><span class="qh-wifi-name">' + wifiIcon(n.signal) + '<span>' + esc(n.ssid) + '</span></span><span class="qh-wifi-side">' + forget + (n.secure ? '<span class="qh-wifi-lock">' + I.lock + '</span>' : '') + '</span></button>';
-    });
-    list.innerHTML = html;
-    [].forEach.call(list.querySelectorAll('.qh-wifi-row[data-ssid]:not(.connected)'), function (row) { row.addEventListener('click', function (e) { if (e.isTrusted === false) return; pickWifi(row); }); });
-    var off = list.querySelector('.qh-wifi-off:not(.qh-wifi-forget)');
-    if (off) off.addEventListener('click', function (e) {
-      if (e.isTrusted === false) return;
-      var ssid = off.getAttribute('data-ssid');
-      askConfirm('Disconnect from ' + ssid + '?', 'Disconnect', function () {
-        if (list) list.innerHTML = '<div class="qh-wifi-msg">Disconnecting…</div>';
-        helper('/wifi-disconnect', function () { setTimeout(scanWifi, 800); });
-      });
-    });
-    [].forEach.call(list.querySelectorAll('.qh-wifi-forget'), function (fg) {
-      fg.addEventListener('click', function (e) {
-        if (e.isTrusted === false) return;
-        e.stopPropagation(); e.preventDefault();
-        var ssid = fg.getAttribute('data-ssid');
-        askConfirm('Forget ' + ssid + '? It won’t rejoin by itself, and it’ll ask for the password next time.', 'Forget', function () {
-          if (list) list.innerHTML = '<div class="qh-wifi-msg">Forgetting…</div>';
-          helper('/wifi-forget', function () { setTimeout(scanWifi, 800); }, { method: 'POST', body: { ssid: ssid } });
-        });
-      });
-    });
-  }
-  function turnWifiOn() {
-    var list = $('.qh-wifi-list');
-    if (list) list.innerHTML = '<div class="qh-wifi-msg">Turning Wi-Fi on…</div>';
-    helper('/wifi-toggle', function (res) {
-      if (res && res.ok) { setTimeout(scanWifi, 1200); }
-      else { if (list) list.innerHTML = '<div class="qh-wifi-msg err">Couldn’t turn Wi-Fi on. Try again.</div>'; setTimeout(scanWifi, 2600); }
-    }, { method: 'POST', body: { on: true } });
-  }
-  function pickWifi(row) {
-
-    var ssid = row.getAttribute('data-ssid');
-    doConnect(ssid, '');
-  }
-  function askWifiPassword(ssid) {
-
-    renderWifi(_lastNets, _lastRadio);
-    var list = $('.qh-wifi-list'); if (!list) return;
-    var row = list.querySelector('.qh-wifi-row[data-ssid="' + (window.CSS && CSS.escape ? CSS.escape(ssid) : ssid) + '"]');
-    if (!row) { scanWifi(); return; }
-    var box = document.createElement('div');
-    box.className = 'qh-wifi-edit';
-    box.innerHTML = '<input type="password" class="qh-wifi-pw" placeholder="Password for ' + esc(ssid) + '" autocomplete="off"><button class="qh-btn-save qh-wifi-go">Connect</button>';
-    row.insertAdjacentElement('afterend', box);
-    var pw = box.querySelector('.qh-wifi-pw'); pw.focus();
-    box.querySelector('.qh-wifi-go').addEventListener('click', function () { if (pw.value) doConnect(ssid, pw.value); });
-    pw.addEventListener('keydown', function (e) { if (e.key === 'Enter' && pw.value) doConnect(ssid, pw.value); });
-  }
-  function doConnect(ssid, pw) {
-    if (_wifiConnecting) return; _wifiConnecting = ssid;
-    var list = $('.qh-wifi-list');
-    if (list) list.innerHTML = '<div class="qh-wifi-msg">Connecting to ' + esc(ssid) + '…</div>';
-    helper('/wifi-connect', function (res) {
-      _wifiConnecting = '';
-      if (res && res.ok) { syncWifi(); scanWifi(); return; }
-      var needsPw = res && (res.reason === 'http-401' || res.body === 'needs-password');
-      if (needsPw && !pw) { askWifiPassword(ssid); return; }
-      var msg = needsPw ? 'That password didn’t work. Try again.' : ((res && res.body) ? res.body : 'Couldn’t connect. Try again.');
-      if (list) list.innerHTML = '<div class="qh-wifi-msg err">' + esc(msg) + '</div>';
-      setTimeout(function () { if (needsPw) askWifiPassword(ssid); else scanWifi(); }, needsPw ? 1600 : 2600);
-    }, { method: 'POST', body: { ssid: ssid, password: pw } });
-  }
-
-  function wire() {
-    $('.qh-bar [data-act="wifi"]').addEventListener('click', function () { openWifi(); });
-    var wr = $('.qh-wifi-rescan'); if (wr) wr.addEventListener('click', scanWifi);
-    $('.qh-bar [data-act="settings"]').addEventListener('click', function () { openOverlay('settings'); });
-    $('.qh-bar [data-act="version"]').addEventListener('click', function () { openOverlay('update'); });
-    $('.qh-dock-btn').addEventListener('click', function (e) { e.stopPropagation(); togglePanel(); });
-
-    [].forEach.call($$('[data-close]'), function (b) { b.addEventListener('click', function () { closeOverlay(b.getAttribute('data-close')); }); });
-    [].forEach.call($$('.qh-overlay'), function (ov) { ov.addEventListener('click', function (e) { if (e.target === ov) closeOverlay(ov.getAttribute('data-ov')); }); });
-    var cy = $('.qh-confirm-yes'); if (cy) cy.addEventListener('click', function () { var fn = _confirmYes; _confirmYes = null; closeOverlay('confirm'); if (fn) fn(); });
-    var cc = $('.qh-confirm-cancel'); if (cc) cc.addEventListener('click', function () { _confirmYes = null; closeOverlay('confirm'); });
-
-    var br = $('.qh-brightness'); if (br) br.addEventListener('input', function () { state.brightness = parseInt(br.value, 10) || 100; save({ 'qh-brightness': state.brightness }); applyLook(); });
-    var hue = $('.qh-hue'); if (hue) hue.addEventListener('input', function () { state.hue = parseHue(hue.value); save({ 'qh-hue': state.hue }); applyLook(); syncControls(); });
-    var sl = $('.qh-sleep'); if (sl) { fillSelect(sl, SLEEP_LABELS.map(function (lab, i) { return [String(i), lab]; })); sl.addEventListener('change', function () { var i = parseInt(sl.value, 10) || 0; state.screenIdle = SLEEP_SECS[i]; save({ 'qh-screen-idle': state.screenIdle }); }); }
-    var rg = $('.qh-region'); if (rg) { fillSelect(rg, REGIONS); rg.addEventListener('change', function () { state.tz = rg.value; save({ 'qh-tz': rg.value }); tick(); }); }
-
-    [].forEach.call($$('.click[data-act]'), function (rowEl) {
-      var act = rowEl.getAttribute('data-act');
-      rowEl.addEventListener('click', function (e) {
-
-        if (e.isTrusted === false) return;
-        if (act === 'wifi') openWifi();
-        else if (act === 'terminal') askConfirm('Open the support terminal?', 'Open', function () { helper('/terminal'); });
-        else if (act === 'system') openSystem();
-        else if (act === 'sleep') helper('/sleep');
-        else if (act === 'restart') askConfirm('Restart the laptop?', 'Restart', function () { helper('/reboot'); });
-        else if (act === 'poweroff') askConfirm('Turn the laptop off?', 'Turn off', function () { helper('/poweroff'); });
-      });
-    });
-
-    $('.qh-add-open').addEventListener('click', function () { openAddapp(null); });
-    $('.qh-add-save').addEventListener('click', saveAdd);
-    $('.qh-add-name').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveAdd(); });
-    $('.qh-add-url').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveAdd(); });
-    $('.qh-update-now').addEventListener('click', function (e) { if (e.isTrusted === false) return; applyUpdate(); });
-    $('.qh-update-check').addEventListener('click', checkNow);
-
-    document.addEventListener('click', function (e) { if (e.composedPath && e.composedPath().indexOf($('.qh-dock-panel')) < 0 && e.composedPath().indexOf($('.qh-dock-btn')) < 0) closePanel(); }, true);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); }, true);
-  }
-
-  function watchStorage() {
-    try {
-      chrome.storage.onChanged.addListener(function (changes, area) {
-        if (area !== 'local') return;
-        if (changes['qh-user-apps']) { state.user = Array.isArray(changes['qh-user-apps'].newValue) ? changes['qh-user-apps'].newValue : []; renderApps(); renderManage(); }
-        if (changes['qh-hidden-apps']) { state.hidden = Array.isArray(changes['qh-hidden-apps'].newValue) ? changes['qh-hidden-apps'].newValue : []; renderApps(); renderManage(); }
-        if (changes['qh-theme'] && THEMES.indexOf(changes['qh-theme'].newValue) >= 0) { state.theme = changes['qh-theme'].newValue; applyLook(); buildThemeDots(); }
-        if (changes['qh-brightness']) { state.brightness = parseInt(changes['qh-brightness'].newValue, 10) || 100; applyLook(); }
-        if (changes['qh-hue']) { state.hue = parseHue(changes['qh-hue'].newValue); applyLook(); syncControls(); }
-        if (changes['qh-tz']) { state.tz = changes['qh-tz'].newValue || ''; tick(); }
-        if (changes['qh-bar-pos']) { state.barPos = changes['qh-bar-pos'].newValue || null; applyBarPos(); }
-      });
-    } catch (e) {}
-  }
-
-  function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-  function fillSelect(el, pairs) { pairs.forEach(function (p) { var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; el.appendChild(o); }); }
-  function placeBar(x, y) {
-    var bar = $('.qh-bar'); if (!bar) return;
-    var w = bar.offsetWidth || 0, h = bar.offsetHeight || 0;
-    bar.style.left = clampN(x, 4, Math.max(4, window.innerWidth - w - 4)) + 'px';
-    bar.style.top = clampN(y, 4, Math.max(4, window.innerHeight - h - 4)) + 'px';
-    bar.style.right = 'auto'; bar.style.bottom = 'auto';
-  }
-  function applyBarPos() {
-    var p = state.barPos;
-    if (p && typeof p.x === 'number' && typeof p.y === 'number') placeBar(p.x, p.y);
-  }
-  function setupBarDrag() {
-    var bar = $('.qh-bar'), grip = $('.qh-grip'); if (!bar || !grip) return;
-    var startX, startY, origX, origY, dragging = false;
-    grip.addEventListener('pointerdown', function (e) {
-      if (e.button && e.button !== 0) return;
-      e.preventDefault();
-      var r = bar.getBoundingClientRect();
-      origX = r.left; origY = r.top; startX = e.clientX; startY = e.clientY; dragging = true;
-      try { grip.setPointerCapture(e.pointerId); } catch (x) {}
-    });
-    grip.addEventListener('pointermove', function (e) {
-      if (!dragging) return;
-      placeBar(origX + (e.clientX - startX), origY + (e.clientY - startY));
-    });
-    function end() {
-      if (!dragging) return; dragging = false;
-      state.barPos = { x: parseFloat(bar.style.left), y: parseFloat(bar.style.top) };
-      save({ 'qh-bar-pos': state.barPos });
-    }
-    grip.addEventListener('pointerup', end);
-    grip.addEventListener('pointercancel', end);
-  }
-
-  function start() {
-    document.documentElement.appendChild(host);
-    wire();
-    loadState(function () {
-
-      applyLook();
-      applyBarPos(); setupBarDrag();
-      setTimeout(applyBarPos, 300);
-      window.addEventListener('resize', applyBarPos);
-      renderApps();
-      publishApps();
-      tick(); setInterval(tick, 10000);
-      initBattery(); syncWifi();
-      window.addEventListener('online', syncWifi); window.addEventListener('offline', syncWifi);
-      checkUpdate(); setInterval(checkUpdate, 30 * 60 * 1000);
-      confirmUpdateLanded();
-      confirmBlocked();
-      watchStorage();
-    });
-  }
-
-  try { start(); } catch (e) { if (host && host.parentNode) host.parentNode.removeChild(host); }
-})();
+  showBattery(battery);
+});
+tick();
+setInterval(tick, 10000);
+showOnline();
+addEventListener('online', showOnline);
+addEventListener('offline', showOnline);
+addEventListener('resize', () => placeBar(state['qh-bar-pos']));
+checkUpdate();
+setInterval(checkUpdate, 30 * 60 * 1000);
+if (location.href === HOME) setTimeout(() => navigator.onLine || actions.wifi(), 8000);

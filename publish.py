@@ -1,11 +1,12 @@
 import hashlib
 import json
+import re
 
-VERSION = "1.19"
-FILES = [("home.html", "helper/home.html"), ("offline.html", "helper/offline.html"),
-         ("launch-home.sh", "helper/launch-home.sh"), ("run-helper.sh", "helper/run-helper.sh")]
-FILES += [("extension/" + n,) * 2 for n in
-          ("apps.js", "background.js", "content.js", "manifest.json", "shell.css")]
+EXTRAS = {"helper/home.html": "home.html", "helper/launch-home.sh": "launch-home.sh",
+          "helper/run-helper.sh": "run-helper.sh"}
+EXTRAS.update({"extension/" + n: "extension/" + n for n in ("background.js", "content.js", "manifest.json", "shell.css")})
+SYSTEM = [("01-quillhaven.conf", "/etc/tlp.d/"), ("quill-haven.json", "/etc/chromium/policies/managed/"),
+          ("quill-haven.json", "/etc/chromium-browser/policies/managed/")]
 
 
 def sha(path):
@@ -13,12 +14,25 @@ def sha(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-with open("helper/helper-manifest.json", "w") as f:
-    json.dump({"version": VERSION, "sha256": sha("helper/helper.py"),
-               "extras": [{"name": n, "src": s, "sha256": sha(s)} for n, s in FILES]}, f, indent=2)
+def stamp(path, pattern, new):
+    with open(path) as f:
+        text = f.read()
+    with open(path, "w") as f:
+        f.write(re.sub(pattern, new, text, count=1))
 
-SYSTEM = [("01-quillhaven.conf", "/etc/tlp.d/"), ("quill-haven.json", "/etc/chromium/policies/managed/"),
-          ("quill-haven.json", "/etc/chromium-browser/policies/managed/")]
-with open("helper/device-manifest.json", "w") as f:
-    json.dump({"version": "6", "files": [{"name": n, "dest": d + n, "mode": "644", "sha256": sha("helper/" + n)}
-                                         for n, d in SYSTEM]}, f, indent=2)
+
+def write(path, data):
+    with open(path, "w") as f:
+        json.dump(data, f, indent=2)
+
+
+with open("version.json") as f:
+    release = json.load(f)
+stamp("extension/manifest.json", r'"version": ".*?"', '"version": "%s"' % release["version"])
+stamp("extension/content.js", r"version: '.*?', emoji: '.*?'", "version: '%s', emoji: '%s'" % tuple(release.values()))
+write("helper/helper-manifest.json", {
+    "version": release["version"], "sha256": sha("helper/helper.py"),
+    "extras": [{"name": name, "src": src, "sha256": sha(src)} for src, name in EXTRAS.items()]})
+write("helper/device-manifest.json", {
+    "version": "6",
+    "files": [{"name": n, "dest": d + n, "mode": "644", "sha256": sha("helper/" + n)} for n, d in SYSTEM]})

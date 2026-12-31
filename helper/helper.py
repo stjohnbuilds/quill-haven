@@ -1,449 +1,248 @@
 #!/usr/bin/env python3
-
-import glob, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
+import glob, hashlib, json, os, shutil, subprocess, tempfile, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PORT      = 8137
-REPO_BASE = "https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main"
-BASE      = REPO_BASE + "/helper"
-HERE      = os.path.dirname(os.path.abspath(__file__))
-LIVE      = os.path.join(HERE, "helper.py")
-BAK       = LIVE + ".bak"
-VERF      = os.path.join(HERE, "helper-version.txt")
-DEV_VERF  = os.path.join(HERE, "device-version.txt")
-ADMIN_BIN = "/usr/local/bin/qh-admin"
-
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = "https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main/"
 BROWSER = "chromium" if shutil.which("chromium") else "chromium-browser"
+PREFS = os.path.join(HERE, "prefs.json")
+updating = threading.Lock()
 
-_apply_lock = threading.Lock()
-_apply_started = False
-def _begin_apply():
-    global _apply_started
-    with _apply_lock:
-        if _apply_started:
-            return False
-        _apply_started = True
-        return True
 
-ACTIONS = {
-    "/poweroff": ["systemctl", "poweroff"],
-    "/reboot":   ["systemctl", "reboot"],
-    "/sleep":    ["systemctl", "suspend"],
-}
-
-def _gui_env():
-    env = dict(os.environ)
+def run(*args, timeout=15):
     try:
-        pids = subprocess.check_output(["pgrep", "-f", BROWSER], timeout=3).split()
-        for pid in pids:
-            try:
-                with open("/proc/%s/environ" % pid.decode(), "rb") as f:
-                    raw = f.read()
-            except Exception:
-                continue
-            for kv in raw.split(b"\0"):
-                if b"=" not in kv:
-                    continue
-                k, _, v = kv.partition(b"=")
-                ks = k.decode("utf-8", "replace")
-                if ks in ("DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"):
-                    env[ks] = v.decode("utf-8", "replace")
-            break
-    except Exception:
-        pass
-    env.setdefault("DISPLAY", ":0")
-    return env
+        r = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return r.returncode == 0, (r.stdout if r.returncode == 0 else r.stderr or r.stdout).strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return False, str(e)
 
-def _screen_off():
-    env = _gui_env()
+
+def read(path, default=b""):
     try:
-        subprocess.run(["xset", "+dpms"], env=env, timeout=3)
-        subprocess.run(["xset", "dpms", "force", "off"], env=env, timeout=3)
-    except Exception:
-        pass
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return default
 
-def _get(url, timeout=15):
-    req = urllib.request.Request(url, headers={"Cache-Control": "no-cache"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+
+def number(path):
+    return int(read(path).strip() or 0)
+
+
+def fetch(path):
+    with urllib.request.urlopen(REPO + path, timeout=15) as r:
         return r.read()
 
-def _sha(data):
-    return hashlib.sha256(data).hexdigest().lower()
 
-def current_version():
-    try:
-        with open(VERF) as f:
-            return f.read().strip()
-    except FileNotFoundError:
-        return "0"
+def close_browser():
+    subprocess.Popen(["pkill", "-x", BROWSER])
 
-def current_device_version():
-    try:
-        with open(DEV_VERF) as f:
-            return f.read().strip()
-    except FileNotFoundError:
-        return "0"
 
-def _self_update_to_disk(man):
-    try:
-        want_ver = str(man["version"]); want_sha = man["sha256"].lower()
-    except Exception:
-        return False
-    if want_ver == current_version():
-        return False
-    try:
-        blob = _get(BASE + "/helper.py")
-    except Exception:
-        return False
-    if _sha(blob) != want_sha:
-        return False
-    tmp = LIVE + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(blob); f.flush(); os.fsync(f.fileno())
-    if subprocess.run([sys.executable, "-m", "py_compile", tmp]).returncode != 0:
-        os.remove(tmp); return False
-    try:
-        shutil.copyfile(LIVE, BAK)
-    except FileNotFoundError:
-        pass
-    os.replace(tmp, LIVE)
-    with open(VERF, "w") as f:
-        f.write(want_ver)
-    return True
+def changed(entries):
+    files = []
+    for src, dest, want in entries:
+        if hashlib.sha256(read(dest)).hexdigest() != want:
+            blob = fetch(src)
+            if hashlib.sha256(blob).hexdigest() != want:
+                raise ValueError(src)
+            files.append((dest, blob))
+    return files
 
-def _update_extras(man):
-    extras = man.get("extras", [])
-    changed_names = []
-    for entry in extras:
-        name = entry.get("name", "")
-        want_sha = entry.get("sha256", "").lower()
-        src_url = entry.get("src", name)
-        if not name or not want_sha:
-            continue
-        dest = os.path.join(HERE, name)
-        try:
-            with open(dest, "rb") as f:
-                if _sha(f.read()) == want_sha:
-                    continue
-        except FileNotFoundError:
-            pass
-        try:
-            blob = _get(REPO_BASE + "/" + src_url)
-        except Exception:
-            continue
-        if _sha(blob) != want_sha:
-            continue
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        tmp = dest + ".tmp"
-        with open(tmp, "wb") as f:
-            f.write(blob); f.flush(); os.fsync(f.fileno())
-        os.replace(tmp, dest)
-        if name.endswith(".sh"):
-            os.chmod(dest, 0o755)
-        changed_names.append(name)
-    if any(n == "launch-home.sh" for n in changed_names):
-        subprocess.Popen(["pkill", "-x", BROWSER])
 
-def check_device_manifest():
-    if not os.path.isfile(ADMIN_BIN):
-        return
-    try:
-        man = json.loads(_get(BASE + "/device-manifest.json"))
-        want_ver = str(man.get("version", "0"))
-    except Exception:
-        return
-    if want_ver == current_device_version() or want_ver == "0":
-        return
-    files = man.get("files", [])
-    if not files:
-        with open(DEV_VERF, "w") as f:
-            f.write(want_ver)
-        return
-
-    workdir = tempfile.mkdtemp(prefix="qh-admin-")
-    tsv_lines = []
-    try:
-        for entry in files:
-            name = entry.get("name", "")
-            dest = entry.get("dest", "")
-            sha = entry.get("sha256", "").lower()
-            mode = entry.get("mode", "644")
-            if not name or not dest or not sha:
-                continue
-            blob = _get(BASE + "/" + name)
-            if _sha(blob) != sha:
-                shutil.rmtree(workdir, ignore_errors=True)
-                return
-            with open(os.path.join(workdir, name), "wb") as f:
+def install_system(files):
+    with tempfile.TemporaryDirectory() as tmp:
+        rows = []
+        for i, (dest, blob) in enumerate(files):
+            with open(os.path.join(tmp, str(i)), "wb") as f:
                 f.write(blob)
-            tsv_lines.append(name + "\t" + dest + "\t" + mode)
-        if not tsv_lines:
-            shutil.rmtree(workdir, ignore_errors=True)
-            return
-        with open(os.path.join(workdir, "files.tsv"), "w") as f:
-            f.write("\n".join(tsv_lines) + "\n")
+            rows.append("%d\t%s\t644\n" % (i, dest))
+        with open(os.path.join(tmp, "files.tsv"), "w") as f:
+            f.writelines(rows)
+        return run("sudo", "-n", "/usr/local/bin/qh-admin", tmp, timeout=30)[0]
 
-        rc = subprocess.run(["sudo", "-n", ADMIN_BIN, workdir],
-                            capture_output=True, timeout=30).returncode
-        if rc == 0:
-            with open(DEV_VERF, "w") as f:
-                f.write(want_ver)
-    except Exception:
-        pass
-    finally:
-        shutil.rmtree(workdir, ignore_errors=True)
 
-def apply_update():
+def install(files):
+    for dest, blob in files:
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(dest + ".tmp", "wb") as f:
+            f.write(blob)
+            f.flush()
+            os.fsync(f.fileno())
+        if dest.endswith(".py"):
+            compile(blob, dest, "exec")
+            shutil.copyfile(dest, dest + ".bak")
+        os.chmod(dest + ".tmp", 0o755 if dest.endswith(".sh") else 0o644)
+    for dest, _ in files:
+        os.replace(dest + ".tmp", dest)
 
-    try:
-        check_device_manifest()
-    except Exception:
-        pass
 
-    try:
-        man = json.loads(_get(BASE + "/helper-manifest.json"))
-    except Exception:
-        man = None
-    if man:
-        try:
-            _update_extras(man)
-        except Exception:
-            pass
-        try:
-            _self_update_to_disk(man)
-        except Exception:
-            pass
+def update(version):
+    man, system = (json.loads(fetch("helper/%s-manifest.json" % n)) for n in ("helper", "device"))
+    if man["version"] != version:
+        raise ValueError("not published yet")
+    extras = [(e["src"], os.path.join(HERE, e["name"]), e["sha256"]) for e in man["extras"]]
+    files = changed(extras + [("helper/helper.py", os.path.join(HERE, "helper.py"), man["sha256"])])
+    system_files = changed([("helper/" + e["name"], e["dest"], e["sha256"]) for e in system["files"]])
+    if system_files:
+        install_system(system_files)
+    install(files)
 
-    def _restart():
-        time.sleep(1.0)
-        subprocess.Popen(["pkill", "-x", BROWSER])
-        time.sleep(0.5)
-        os._exit(75)
-    threading.Thread(target=_restart, daemon=True).start()
 
-SAFE_PATHS = {"/home", "/status", "/ping"}
-WIFI_PATHS = {"/wifi-list", "/wifi-connect", "/wifi-toggle", "/wifi-disconnect", "/wifi-forget"}
+def restart():
+    time.sleep(1)
+    close_browser()
+    time.sleep(0.5)
+    os._exit(75)
 
-class H(BaseHTTPRequestHandler):
-    def _origin_ok(self, path):
-        if path in SAFE_PATHS:
-            return True
-        origin = self.headers.get("Origin")
-        if origin is None:
-            return True
-        if origin.startswith("chrome-extension://"):
-            return True
 
-        if path in WIFI_PATHS and origin == "null":
-            return True
-        return False
+def screen_off():
+    run("xset", "+dpms")
+    run("xset", "dpms", "force", "off")
 
-    def _json(self):
-        try:
-            return json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
-        except Exception:
-            return {}
 
-    def _nmcli(self, args, ok, fail, code=500, timeout=15):
-        try:
-            r = subprocess.run(["nmcli"] + args, capture_output=True, text=True, timeout=timeout)
-        except Exception as e:
-            self._send(500, str(e)[:140].encode()); return
-        if r.returncode == 0:
-            self._send(body=ok)
-        else:
-            lines = (r.stderr or r.stdout or "").strip().splitlines()
-            self._send(code, (lines[-1] if lines else fail)[:140].encode())
+def system_info():
+    heat, health = 0, 0
+    for zone in glob.glob("/sys/class/thermal/thermal_zone*/"):
+        if read(zone + "type").strip() in (b"x86_pkg_temp", b"TCPU"):
+            heat = max(heat, number(zone + "temp") // 1000)
+    for full in glob.glob("/sys/class/power_supply/BAT*/*_full"):
+        health = round(100 * number(full) / (number(full + "_design") or 1))
+    light = next(iter(glob.glob("/sys/class/backlight/*/")), "")
+    brightness = round(100 * number(light + "brightness") / number(light + "max_brightness")) if light else 0
+    return {"temp": heat, "health": health, "brightness": brightness, **load_prefs()}
 
-    def _wifi_join(self, ssid):
-        err = ""
-        for args in (["con", "up", "id", ssid], ["dev", "wifi", "connect", ssid]):
-            try:
-                r = subprocess.run(["nmcli"] + args, capture_output=True, text=True, timeout=35)
-            except Exception as e:
-                self._send(500, str(e)[:140].encode()); return
-            if r.returncode == 0:
-                self._send(body=b"connected"); return
-            err = (r.stderr or r.stdout or "could not connect").strip()
-        if any(w in err.lower() for w in ("secret", "password", "auth")):
-            self._send(401, b"needs-password")
-        else:
-            self._send(400, err.splitlines()[-1][:140].encode())
 
-    def _cors(self):
+def load_prefs():
+    return {"dark": False, "natural": True, "tap": True, "speed": 0, **json.loads(read(PREFS) or b"{}")}
 
-        origin = self.headers.get("Origin")
-        self.send_header("Access-Control-Allow-Origin", origin if origin else "*")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "*")
 
-    def _send(self, code=200, body=b"ok"):
-        self.send_response(code); self._cors()
-        self.send_header("Content-Type", "text/plain")
+def set_prefs(new):
+    prefs = {**load_prefs(), **new}
+    with open(PREFS + ".tmp", "w") as f:
+        json.dump(prefs, f)
+    os.replace(PREFS + ".tmp", PREFS)
+    for device in run("xinput", "list", "--id-only")[1].split():
+        for name, value in (("Natural Scrolling Enabled", int(prefs["natural"])),
+                            ("Tapping Enabled", int(prefs["tap"])), ("Accel Speed", prefs["speed"])):
+            run("xinput", "set-prop", device, "libinput " + name, str(value))
+
+
+def set_brightness(percent):
+    ok = False
+    for light in glob.glob("/sys/class/backlight/*/"):
+        value = number(light + "max_brightness") * max(5, min(100, int(percent))) // 100
+        ok, _ = run("busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
+                    "org.freedesktop.login1.Session", "SetBrightness", "ssu",
+                    "backlight", light.split("/")[-2], str(value))
+    return ok
+
+
+def wifi_list():
+    if run("nmcli", "radio", "wifi")[1] != "enabled":
+        return {"radio": False, "networks": []}
+    run("nmcli", "dev", "wifi", "rescan")
+    saved = {line.rpartition(":")[0].replace("\\:", ":")
+             for line in run("nmcli", "-t", "-f", "NAME,TYPE", "connection", "show")[1].splitlines()
+             if line.endswith("wireless")}
+    nets = {}
+    for line in run("nmcli", "-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "dev", "wifi", "list")[1].splitlines():
+        active, signal, security, ssid = line.split(":", 3)
+        ssid = ssid.replace("\\:", ":")
+        net = nets.setdefault(ssid, {"ssid": ssid, "signal": 0, "active": False,
+                                     "secure": security not in ("", "--"), "saved": ssid in saved})
+        net["signal"] = max(net["signal"], int(signal or 0))
+        net["active"] |= active == "*"
+    nets.pop("", None)
+    return {"radio": True, "networks": sorted(nets.values(), key=lambda n: (not n["active"], -n["signal"]))}
+
+
+def wifi_connect(ssid, password):
+    if password:
+        ok, message = run("nmcli", "dev", "wifi", "connect", ssid, "password", password, timeout=25)
+    else:
+        ok, message = run("nmcli", "con", "up", "id", ssid, timeout=25)
+        if not ok:
+            ok, message = run("nmcli", "dev", "wifi", "connect", ssid, timeout=25)
+    if ok:
+        return 200, "connected"
+    if any(word in message.lower() for word in ("secret", "password", "auth")):
+        return 401, "needs-password"
+    return 500, message.splitlines()[-1] if message else "Could not connect"
+
+
+def wifi_disconnect():
+    for line in run("nmcli", "-t", "-f", "DEVICE,TYPE", "dev")[1].splitlines():
+        if line.endswith(":wifi"):
+            return run("nmcli", "dev", "disconnect", line.split(":")[0])[0]
+    return False
+
+
+class Handler(BaseHTTPRequestHandler):
+    def trusted(self):
+        return self.headers.get("Origin", "chrome-extension://").startswith("chrome-extension://")
+
+    def reply(self, code, body, kind="text/plain"):
+        self.send_response(code)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(body)
+        self.wfile.write(body)
 
-    def log_message(self, *a):
+    def log_message(self, *args):
         pass
 
-    def do_OPTIONS(self):
-        self.send_response(204); self._cors(); self.end_headers()
-
     def do_GET(self):
-        p = self.path.split("?")[0]
-        if not self._origin_ok(p):
-            self._send(403, b"locked"); return
-        if p == "/home":
-            with open(os.path.join(HERE, "home.html"), "rb") as f:
-                body = f.read()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers(); self.wfile.write(body)
-        elif p in ("/status", "/ping"):
-            self._send(body=("quill-helper " + current_version() + " ok").encode())
-        elif p == "/system":
-            temps, health = [0], None
-            for z in glob.glob("/sys/class/thermal/thermal_zone*"):
-                try:
-                    if open(z + "/type").read().strip() in ("x86_pkg_temp", "TCPU"):
-                        temps.append(int(open(z + "/temp").read()) // 1000)
-                except (OSError, ValueError):
-                    pass
-            for full in glob.glob("/sys/class/power_supply/BAT*/*_full"):
-                try:
-                    health = round(100 * int(open(full).read()) / int(open(full + "_design").read()))
-                except (OSError, ValueError, ZeroDivisionError):
-                    pass
-            self._send(body=json.dumps({"temp": max(temps), "health": health}).encode())
-        elif p == "/wifi-list":
-            nets = []
-
-            radio = True
-            try:
-                r = subprocess.run(["nmcli", "radio", "wifi"],
-                                   capture_output=True, text=True, timeout=4)
-                radio = "enabled" in (r.stdout or "").lower()
-            except Exception:
-                pass
-            if radio:
-                try:
-                    subprocess.run(["nmcli", "dev", "wifi", "rescan"], capture_output=True, timeout=8)
-                except Exception:
-                    pass
-                try:
-                    out = subprocess.run(["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list"],
-                                         capture_output=True, text=True, timeout=8).stdout
-
-                    seen = {}
-                    for line in out.splitlines():
-                        parts = [x.replace("\x00", ":") for x in line.replace("\\:", "\x00").split(":")]
-                        if len(parts) < 4 or not parts[1]:
-                            continue
-                        ent = {"ssid": parts[1],
-                               "signal": int(parts[2]) if parts[2].isdigit() else 0,
-                               "secure": parts[3] not in ("", "--"),
-                               "active": parts[0].strip() == "*"}
-                        old = seen.get(parts[1])
-                        if old:
-                            old["signal"] = max(old["signal"], ent["signal"])
-                            old["active"] = old["active"] or ent["active"]
-                        else:
-                            seen[parts[1]] = ent
-                            nets.append(ent)
-                except Exception:
-                    pass
-
-                try:
-                    out = subprocess.run(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"],
-                                         capture_output=True, text=True, timeout=4).stdout
-                    saved = set()
-                    for line in out.splitlines():
-                        name, _, typ = line.partition(":")
-                        if "wireless" in typ or typ.strip() == "wifi":
-                            saved.add(name.strip())
-                    for n in nets:
-                        n["saved"] = n["ssid"] in saved
-                except Exception:
-                    pass
-
-                if nets and not any(n["active"] for n in nets):
-                    try:
-                        out = subprocess.run(["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"],
-                                             capture_output=True, text=True, timeout=4).stdout
-                        for line in out.splitlines():
-                            if line.startswith("yes:"):
-                                cur = line.split(":", 1)[1].strip()
-                                for n in nets:
-                                    if n["ssid"] == cur:
-                                        n["active"] = True
-                                break
-                    except Exception:
-                        pass
-            nets.sort(key=lambda n: (not n["active"], -n["signal"]))
-            body = json.dumps({"networks": nets, "radio": radio}).encode()
-            self.send_response(200); self._cors()
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers(); self.wfile.write(body)
+        if self.path == "/home":
+            page = read(os.path.join(HERE, "home.html"))
+            if load_prefs()["dark"]:
+                page = page.replace(b"<html", b'<html class="theme-dark"', 1)
+            self.reply(200, page, "text/html")
+        elif not self.trusted():
+            self.reply(403, b"locked")
+        elif self.path == "/system":
+            self.reply(200, json.dumps(system_info()).encode())
+        elif self.path == "/wifi-list":
+            self.reply(200, json.dumps(wifi_list()).encode())
         else:
-            self._send(404, b"no")
+            self.reply(404, b"no")
 
     def do_POST(self):
-        p = self.path.split("?")[0]
-        if not self._origin_ok(p):
-            self._send(403, b"locked"); return
-        if p in ACTIONS:
-            subprocess.Popen(ACTIONS[p]); self._send()
-        elif p == "/go-home":
-            subprocess.Popen(["pkill", "-x", BROWSER])
-            self._send()
-        elif p == "/terminal":
-            term = next((t for t in ("xfce4-terminal", "x-terminal-emulator", "gnome-terminal", "mate-terminal", "konsole", "lxterminal", "xterm") if shutil.which(t)), None)
-            if term:
-                subprocess.Popen([term] + (["--drop-down"] if term == "xfce4-terminal" else []), env=_gui_env())
-                self._send()
-            else:
-                self._send(500, b"no terminal installed")
-        elif p == "/screen-off":
+        if not self.trusted():
+            return self.reply(403, b"locked")
+        data = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        actions = {
+            "/go-home": close_browser,
+            "/sleep": lambda: run("systemctl", "suspend")[0],
+            "/reboot": lambda: run("systemctl", "reboot")[0],
+            "/poweroff": lambda: run("systemctl", "poweroff")[0],
+            "/screen-off": screen_off,
+            "/terminal": lambda: subprocess.Popen(["xfce4-terminal", "--drop-down"]),
+            "/brightness": lambda: set_brightness(data["value"]),
+            "/prefs": lambda: set_prefs(data),
+            "/wifi-on": lambda: run("nmcli", "radio", "wifi", "on")[0],
+            "/wifi-connect": lambda: wifi_connect(data["ssid"], data.get("password")),
+            "/wifi-disconnect": wifi_disconnect,
+            "/wifi-forget": lambda: run("nmcli", "connection", "delete", "id", data["ssid"])[0],
+            "/apply-update": lambda: self.apply(data["version"]),
+        }
+        if self.path not in actions:
+            return self.reply(404, b"no")
+        result = actions[self.path]()
+        if not isinstance(result, tuple):
+            result = (500, "failed") if result is False else (200, "ok")
+        self.reply(result[0], result[1].encode())
 
-            threading.Thread(target=_screen_off, daemon=True).start()
-            self._send()
-        elif p == "/apply-update":
+    def apply(self, version):
+        if not updating.acquire(blocking=False):
+            return 200, "ok"
+        try:
+            update(version)
+        except Exception as e:
+            updating.release()
+            return 503, str(e)
+        threading.Thread(target=restart).start()
+        return 200, "ok"
 
-            self._send()
-            if _begin_apply():
-                threading.Thread(target=apply_update, daemon=True).start()
-        elif p == "/wifi-toggle":
-            on = "on" if self._json().get("on", True) else "off"
-            self._nmcli(["radio", "wifi", on], on.encode(), "could not switch wifi", timeout=10)
-        elif p in ("/wifi-connect", "/wifi-forget"):
-            data = self._json()
-            ssid, pw = str(data.get("ssid", "")), str(data.get("password", ""))
-            if not ssid:
-                self._send(400, b"no network chosen")
-            elif p == "/wifi-forget":
-                self._nmcli(["connection", "delete", "id", ssid], b"forgotten", "could not forget")
-            elif pw:
-                self._nmcli(["dev", "wifi", "connect", ssid, "password", pw], b"connected", "could not connect", 400, 35)
-            else:
-                self._wifi_join(ssid)
-        elif p == "/wifi-disconnect":
-            out = subprocess.run(["nmcli", "-t", "-f", "DEVICE,TYPE", "dev"], capture_output=True, text=True).stdout
-            dev = next((l.split(":")[0] for l in out.splitlines() if l.endswith(":wifi")), "")
-            if dev:
-                self._nmcli(["dev", "disconnect", dev], b"disconnected", "could not disconnect")
-            else:
-                self._send(500, b"no wifi device found")
-        else:
-            self._send(404, b"no")
-
-def main():
-
-    ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
 
 if __name__ == "__main__":
-    main()
+    ThreadingHTTPServer(("127.0.0.1", 8137), Handler).serve_forever()

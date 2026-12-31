@@ -1,21 +1,16 @@
 {
-  "version": "1.19",
-  "sha256": "ad9a5c880a328eb1908f3e4b863b7db3431ba2b3ebaff29d52cd7b322615ed4d",
+  "version": "2.4.6",
+  "sha256": "eb88b2d9c29ca1bfccd92e656effe4068bf23110e6893c9a5d57903440abfc69",
   "extras": [
     {
       "name": "home.html",
       "src": "helper/home.html",
-      "sha256": "64334b5abd547163c22bc06f1103e35ba41e100e3b19188c88777dae3f5a00cb"
-    },
-    {
-      "name": "offline.html",
-      "src": "helper/offline.html",
-      "sha256": "0cf55a3f3790495551bbc8bef248572a65d63b9ceab4721044b80e00955c7ed5"
+      "sha256": "ba8621868f0f776e8f26fe2a962edab68f71962e51fdfbe8755b3e561e2b5e8d"
     },
     {
       "name": "launch-home.sh",
       "src": "helper/launch-home.sh",
-      "sha256": "b0bdec15eed207be3a7edca98cba8320fbca90fbbb9324de063568ffcb6850a3"
+      "sha256": "af360a86fe7692de2f1a345a614eac8d3e1a143c1af253b9c9dc0d2fc4704c1a"
     },
     {
       "name": "run-helper.sh",
@@ -23,29 +18,24 @@
       "sha256": "d9857ae591c9288819a5f745038d130f9cbf7ff9dce9889b6bb923e083c92bc3"
     },
     {
-      "name": "extension/apps.js",
-      "src": "extension/apps.js",
-      "sha256": "021400d30e690b4e88abc451a12cfe8f83af11da8936d8b62a50023a9a9e7b09"
-    },
-    {
       "name": "extension/background.js",
       "src": "extension/background.js",
-      "sha256": "3f2a7d0ebf41c2d8fd7d0782bec680d3bae7a1dafc56d8c3221146c8fed7387f"
+      "sha256": "32e7e57efe214e4993683b8b92974bfe012d5db2920037686b26d258b7aae52d"
     },
     {
       "name": "extension/content.js",
       "src": "extension/content.js",
-      "sha256": "7ccc0a8c581e65f3dee91e6e29b1bdd9b84b12d8594e08eaa7d2d7fe76ecac7a"
+      "sha256": "d0e52d8bc2dda449b832b9de790c35f43c454a41ce32ff0eed8af308bb185f49"
     },
     {
       "name": "extension/manifest.json",
       "src": "extension/manifest.json",
-      "sha256": "c79f00ecec236b8daab757ea0ddf1e4de77abadfe98caf074036742173944bea"
+      "sha256": "1b30bd8c747c38b2a60a90cce9e1693adfc5d4142e52c021d844df2aa0106c94"
     },
     {
       "name": "extension/shell.css",
       "src": "extension/shell.css",
-      "sha256": "e0641f6687fe05b84c731ef58c9320771d9f7c2afc7f3f52c75458fb66be8b90"
+      "sha256": "387eb8c04a15953e9f1910292d3341d02d0e26b06969590c8e7e03cd711e1c76"
     }
   ]
 }
