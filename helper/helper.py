@@ -108,8 +108,9 @@ def system_info():
     for full in glob.glob("/sys/class/power_supply/BAT*/*_full"):
         health = round(100 * number(full) / (number(full + "_design") or 1))
     light = next(iter(glob.glob("/sys/class/backlight/*/")), "")
-    brightness = round(100 * number(light + "brightness") / number(light + "max_brightness")) if light else 0
-    return {"temp": heat, "health": health, "brightness": brightness, **load_prefs()}
+    brightness = round(100 * (number(light + "brightness") / number(light + "max_brightness")) ** 0.5) if light else 0
+    plugged = any(number(source) for source in glob.glob("/sys/class/power_supply/*/online"))
+    return {"temp": heat, "health": health, "brightness": brightness, "plugged": plugged, **load_prefs()}
 
 
 def load_prefs():
@@ -131,7 +132,7 @@ def set_prefs(new):
 def set_brightness(percent):
     ok = False
     for light in glob.glob("/sys/class/backlight/*/"):
-        value = number(light + "max_brightness") * max(5, min(100, int(percent))) // 100
+        value = round(number(light + "max_brightness") * (max(20, min(100, int(percent))) / 100) ** 2)
         ok, _ = run("busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
                     "org.freedesktop.login1.Session", "SetBrightness", "ssu",
                     "backlight", light.split("/")[-2], str(value))

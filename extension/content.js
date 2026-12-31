@@ -1,5 +1,5 @@
 const HOME = 'http://127.0.0.1:8137/home';
-const LOCAL = { version: '2.4.7', emoji: '🐝' };
+const LOCAL = { version: '2.4.8', emoji: '🐚' };
 const REMOTE = 'https://raw.githubusercontent.com/stjohnbuilds/quill-haven/main/version.json';
 
 const icon = (paths, size = 17, width = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -44,10 +44,10 @@ const DOCS = { id: 'docs', name: 'Google Docs', url: 'https://docs.google.com', 
 
 const state = { 'qh-theme': 'purple', 'qh-hue': 0, 'qh-user-apps': [], 'qh-hidden-apps': [], 'qh-bar-pos': null,
   'qh-screen-idle': 300, 'qh-updating-to': '', 'qh-blocked-at': '' };
-let pending = null, updating = false, networks = [], draft = {}, onConfirm = null, settling = 0;
+let pending = null, updating = false, networks = [], draft = {}, onConfirm = null, waiting = null, sending = false, battery = null;
 
 const save = (key, value) => chrome.storage.local.set({ [key]: value });
-const helper = (path, body) => chrome.runtime.sendMessage({ path, body });
+const helper = async (path, body) => await chrome.runtime.sendMessage({ path, body }) ?? { ok: false, body: '' };
 const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const gradient = app => `background:linear-gradient(145deg,${app.c1},${app.c2})`;
 const allApps = () => [DOCS, ...state['qh-user-apps']];
@@ -72,7 +72,7 @@ root.innerHTML = `
   <div class="qh-bar">
     <span class="qh-grip">${ICONS.grip}</span>
     <button class="qh-icon" data-do="wifi" title="Wi-Fi">${wifiIcon()}</button>
-    <button class="qh-icon" data-do="system">${ICONS.battery}${ICONS.bolt}</button>
+    <button class="qh-icon" data-do="system" title="Battery">${ICONS.battery}${ICONS.bolt}</button>
     <span class="qh-batt-pct"></span>
     <button class="qh-icon" data-do="settings" title="Settings">${ICONS.gear}</button>
     <button class="qh-icon qh-version" data-do="version" title="Updates"><span class="qh-emoji">${LOCAL.emoji}</span></button>
@@ -83,7 +83,7 @@ root.innerHTML = `
   ${box('settings', 'Settings', `
     <div class="qh-section">Device</div>
     <div class="qh-group">
-      <div class="qh-row col"><div>Brightness</div><input type="range" min="5" max="100" data-set="brightness"></div>
+      <div class="qh-row col"><div>Brightness</div><input type="range" min="20" max="100" data-set="brightness"></div>
       <div class="qh-power-row">
         ${button('wifi', wifiIcon(), 'Wi-Fi', 'qh-wifi-btn')}
         ${button('terminal', ICONS.terminal, 'Terminal')}
@@ -111,7 +111,7 @@ root.innerHTML = `
     ${row('Screen sleep', `<select data-set="sleep">${SLEEP.map(s => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select>`)}
     ${row('Trackpad like a Mac', toggle('pref', 'natural'))}
     ${row('Tap to click', toggle('pref', 'tap'))}
-    ${row('Pointer speed', '<input type="range" min="-1" max="1" step="0.1" data-set="speed">')}
+    ${row('Pointer speed', '<input type="range" min="-0.5" max="0.5" step="0.05" data-set="speed">')}
   </div>`)}
   ${box('app', '', `<form class="qh-form" data-form="app">
     <input class="qh-input" name="name" placeholder="Name (e.g. Notion)" maxlength="24" autocomplete="off" required>
@@ -127,7 +127,8 @@ root.innerHTML = `
     <button class="qh-btn-save qh-update-now" data-do="update">Update now</button>
     <button class="qh-btn" data-do="check">Check for updates</button>
   </div>`)}
-  ${box('system', 'System', '<div class="qh-group qh-system"></div>')}
+  ${box('system', 'System', `<div class="qh-group">
+    ${row('Battery', '<span class="qh-battery"></span>')}<div class="qh-system"></div></div>`)}
   ${box('wifi', 'Wi-Fi', `<div class="qh-wifi-list"></div>
     <div class="qh-wifi-foot"><button class="qh-wifi-rescan" data-do="wifi">${wifiIcon()}<span>Refresh</span></button></div>`)}
   ${box('confirm', '', `<div class="qh-confirm-actions">
@@ -152,12 +153,12 @@ function toast(message) {
 }
 
 function render() {
-  const dark = state['qh-theme'] === 'dark', tint = state['qh-hue'] ? `hue-rotate(${state['qh-hue']}deg)` : '';
+  const dark = state['qh-theme'] === 'dark', tint = state['qh-hue'];
   host.classList.toggle('theme-dark', dark);
-  host.style.filter = tint;
+  host.style.setProperty('--tint', tint);
   if (location.href === HOME) {
     document.documentElement.classList.toggle('theme-dark', dark);
-    document.body.style.filter = tint;
+    document.body.style.filter = tint ? `hue-rotate(${tint}deg)` : '';
   }
   root.querySelectorAll('.qh-dot').forEach(dot => dot.classList.toggle('active', dot.classList.contains('dark') === dark));
   $('[data-set="hue"]').value = state['qh-hue'];
@@ -182,20 +183,19 @@ function renderPicks() {
 }
 
 function placeBar(position) {
-  if (!position) return;
+  if (!position?.right) return;
   const bar = $('.qh-bar'), clamp = (value, space) => Math.max(4, Math.min(value, space - 4)) + 'px';
-  bar.style.right = 'auto';
-  bar.style.left = clamp(position.x, innerWidth - bar.offsetWidth);
-  bar.style.top = clamp(position.y, innerHeight - bar.offsetHeight);
+  bar.style.right = clamp(position.right, innerWidth - bar.offsetWidth);
+  bar.style.top = clamp(position.top, innerHeight - bar.offsetHeight);
 }
 $('.qh-grip').addEventListener('pointerdown', down => {
-  const bar = $('.qh-bar').getBoundingClientRect(), grip = down.currentTarget;
+  const bar = $('.qh-bar'), grip = down.currentTarget, start = bar.getBoundingClientRect();
+  const right = innerWidth - start.right + down.clientX, top = start.top - down.clientY;
   grip.setPointerCapture(down.pointerId);
-  grip.onpointermove = e => placeBar({ x: bar.left + e.clientX - down.clientX, y: bar.top + e.clientY - down.clientY });
+  grip.onpointermove = e => placeBar({ right: Math.max(4, right - e.clientX), top: top + e.clientY });
   grip.onlostpointercapture = () => {
     grip.onpointermove = null;
-    const { left, top } = $('.qh-bar').getBoundingClientRect();
-    save('qh-bar-pos', { x: left, y: top });
+    save('qh-bar-pos', { right: parseFloat(getComputedStyle(bar).right), top: parseFloat(getComputedStyle(bar).top) });
   };
 });
 
@@ -205,15 +205,15 @@ function tick() {
     + format({ hour: '2-digit', minute: '2-digit' });
   $('.qh-date').textContent = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
-function showBattery(battery) {
+function showBattery(plugged = battery?.charging) {
+  if (!battery) return;
   const percent = Math.round(battery.level * 100) + '%';
-  const minutes = Math.round((battery.charging ? battery.chargingTime : battery.dischargingTime) / 60);
-  const left = minutes && isFinite(minutes) ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : '';
+  const minutes = Math.round((plugged ? battery.chargingTime : battery.dischargingTime) / 60);
+  const left = minutes && isFinite(minutes) ? ` · ${Math.floor(minutes / 60)}h ${minutes % 60}m ${plugged ? 'to full' : 'left'}` : '';
   $('.qh-batt-fill').setAttribute('width', 15 * battery.level);
-  $('.qh-batt-bolt').style.display = battery.charging ? '' : 'none';
+  $('.qh-batt-bolt').style.display = plugged ? '' : 'none';
   $('.qh-batt-pct').textContent = percent;
-  $('.qh-bar [data-do="system"]').title = percent + (battery.charging ? ' charging' : '')
-    + (left && ` · ${left} ${battery.charging ? 'to full' : 'left'}`);
+  $('.qh-battery').textContent = `${percent} · ${plugged ? 'plugged in' : 'on battery'}${left}`;
 }
 function showOnline() {
   $('.qh-bar [data-do="wifi"]').style.opacity = navigator.onLine ? '' : 0.35;
@@ -225,8 +225,8 @@ async function readSystem() {
   $('[data-set="speed"]').value = info.speed || 0;
   $('[data-v="natural"]').checked = info.natural;
   $('[data-v="tap"]').checked = info.tap;
-  $('.qh-system').innerHTML = row('Battery', `<span>${$('.qh-bar [data-do="system"]').title}</span>`)
-    + (info.health ? row('Battery health', `<span>${info.health}% of new</span>`) : '')
+  showBattery(info.plugged);
+  $('.qh-system').innerHTML = (info.health ? row('Battery health', `<span>${info.health}% of new</span>`) : '')
     + (info.temp ? row('Heat', `<span>${info.temp}°C · ${info.temp < 60 ? 'Cool' : info.temp < 80 ? 'Warm' : 'Hot'}</span>`) : '');
 }
 
@@ -336,11 +336,22 @@ const actions = {
   leave: () => confirm('Disconnect from this Wi-Fi?', 'Disconnect', () => wifiThen('/wifi-disconnect', {})),
   forget: ssid => confirm(`Forget ${ssid}?`, 'Forget', () => wifiThen('/wifi-forget', { ssid }))
 };
+async function live(path, body) {
+  waiting = [path, body];
+  if (sending) return;
+  sending = true;
+  while (waiting) {
+    const next = waiting;
+    waiting = null;
+    await helper(...next);
+  }
+  sending = false;
+}
 const settings = {
   hue: value => save('qh-hue', +value),
   sleep: value => save('qh-screen-idle', +value),
-  brightness: value => helper('/brightness', { value: +value }),
-  speed: value => helper('/prefs', { speed: +value })
+  brightness: value => live('/brightness', { value: +value }),
+  speed: value => live('/prefs', { speed: +value })
 };
 const forms = {
   app: form => {
@@ -360,12 +371,7 @@ root.addEventListener('click', e => {
   if (e.target.dataset.box) close(e.target.dataset.box);
   else if (el) actions[el.dataset.do](el.dataset.v, el);
 });
-root.addEventListener('input', e => {
-  const el = e.target, { set } = el.dataset;
-  if (!set) return;
-  clearTimeout(settling);
-  settling = setTimeout(() => settings[set](el.value), set === 'hue' ? 0 : 100);
-});
+root.addEventListener('input', e => settings[e.target.dataset.set]?.(e.target.value));
 root.addEventListener('submit', e => {
   e.preventDefault();
   forms[e.target.dataset.form](e.target);
@@ -376,7 +382,12 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') root.querySelectorAll('.qh-overlay').forEach(el => close(el.dataset.box));
 }, true);
 
-$('link').onload = () => host.style.setProperty('visibility', 'visible', 'important');
+$('link').onload = () => {
+  placeBar(state['qh-bar-pos']);
+  host.style.setProperty('visibility', 'visible', 'important');
+};
+fetch(chrome.runtime.getURL('logo.woff2')).then(file => file.arrayBuffer())
+  .then(font => document.fonts.add(new FontFace('Quill Haven', font)));
 document.documentElement.append(host);
 chrome.storage.onChanged.addListener(changes => {
   for (const key in changes) if (key in state) state[key] = changes[key].newValue;
@@ -389,11 +400,12 @@ chrome.storage.local.get(state).then(saved => {
   if (saved['qh-updating-to'] === LOCAL.version) toast(`Updated. You’re now on ${LOCAL.emoji} version ${LOCAL.version}.`);
   chrome.storage.local.remove(['qh-blocked-at', 'qh-updating-to']);
 });
-navigator.getBattery?.().then(battery => {
+navigator.getBattery?.().then(found => {
+  battery = found;
   for (const event of ['level', 'charging', 'chargingtime', 'dischargingtime']) {
-    battery.addEventListener(event + 'change', () => showBattery(battery));
+    battery.addEventListener(event + 'change', () => showBattery());
   }
-  showBattery(battery);
+  showBattery();
 });
 tick();
 setInterval(tick, 10000);

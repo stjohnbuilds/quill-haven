@@ -4,7 +4,8 @@ import re
 
 EXTRAS = {"helper/home.html": "home.html", "helper/launch-home.sh": "launch-home.sh",
           "helper/run-helper.sh": "run-helper.sh"}
-EXTRAS.update({"extension/" + n: "extension/" + n for n in ("background.js", "content.js", "manifest.json", "shell.css")})
+EXTRAS.update({"extension/" + n: "extension/" + n for n in ("background.js", "content.js", "logo.woff2", "manifest.json",
+                                                           "shell.css")})
 SYSTEM = [("01-quillhaven.conf", "/etc/tlp.d/"), ("quill-haven.json", "/etc/chromium/policies/managed/"),
           ("quill-haven.json", "/etc/chromium-browser/policies/managed/")]
 
