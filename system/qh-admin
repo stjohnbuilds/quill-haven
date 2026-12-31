@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+DIR="${1:-}"
+[ -d "$DIR" ] || { echo "Usage: qh-admin <workdir>"; exit 1; }
+[ -f "$DIR/files.tsv" ] || { echo "No files.tsv in $DIR"; exit 1; }
+while IFS=$'\t' read -r name dest mode; do
+    [ -z "$name" ] && continue
+    src="$DIR/$name"
+    [ -f "$src" ] || { echo "SKIP $name (not found)"; continue; }
+    mkdir -p "$(dirname "$dest")"
+    [ -f "$dest" ] && cp -a "$dest" "${dest}.qh-bak"
+    cp "$src" "$dest"
+    chmod "$mode" "$dest"
+    echo "OK $dest"
+done < "$DIR/files.tsv"
+

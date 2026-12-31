@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+pkill -f chromium 2>/dev/null || true
+pkill -f run-helper.sh 2>/dev/null || true
+if [ -f "$HOME/.config/autostart/quillhaven.desktop" ]; then
+  mv "$HOME/.config/autostart/quillhaven.desktop" "$HOME/.config/autostart/quillhaven.desktop.disabled"
+fi
+echo "Quill Haven stopped. Run 'quill-haven-enable' then reboot to turn it back on."
+

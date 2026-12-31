@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+if [ -f "$HOME/.config/autostart/quillhaven.desktop.disabled" ]; then
+  mv "$HOME/.config/autostart/quillhaven.desktop.disabled" "$HOME/.config/autostart/quillhaven.desktop"
+fi
+echo "Quill Haven will open at next login. Reboot to start now."
+

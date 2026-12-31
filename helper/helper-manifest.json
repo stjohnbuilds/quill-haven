@@ -1,0 +1,51 @@
+{
+  "version": "1.17",
+  "sha256": "e966baf3efb8e67465487aaf356b0c2b7696508e4c68d182560714dfb0cd297d",
+  "extras": [
+    {
+      "name": "home.html",
+      "src": "helper/home.html",
+      "sha256": "df695ae87ccab9ef88a27975b6c7961fa1b884ac761ef61350ce6454888c0597"
+    },
+    {
+      "name": "offline.html",
+      "src": "helper/offline.html",
+      "sha256": "c65d7207d4c706dce2d949f421c6ddc0e6db64cbb20ed21fafeb07d93d06d52f"
+    },
+    {
+      "name": "launch-home.sh",
+      "src": "helper/launch-home.sh",
+      "sha256": "8587775cdeca5243e97a28e507cf823de765bdf38c504dfe0f858da9a34e6f78"
+    },
+    {
+      "name": "run-helper.sh",
+      "src": "helper/run-helper.sh",
+      "sha256": "d9857ae591c9288819a5f745038d130f9cbf7ff9dce9889b6bb923e083c92bc3"
+    },
+    {
+      "name": "extension/apps.js",
+      "src": "extension/apps.js",
+      "sha256": "021400d30e690b4e88abc451a12cfe8f83af11da8936d8b62a50023a9a9e7b09"
+    },
+    {
+      "name": "extension/background.js",
+      "src": "extension/background.js",
+      "sha256": "2a0c1412dab9ba3394da889cbdfaf29a9e4b0f6c7a3799b010a54c117c44ff68"
+    },
+    {
+      "name": "extension/content.js",
+      "src": "extension/content.js",
+      "sha256": "de80bb54eb4b22b6e4f129fd2b1d3329f94db885aa86679830c50fcd77abdb1a"
+    },
+    {
+      "name": "extension/manifest.json",
+      "src": "extension/manifest.json",
+      "sha256": "dcdd0dcb958577d3551b3b8c963fe658daef3f226cf52027c02080089616fefa"
+    },
+    {
+      "name": "extension/shell.css",
+      "src": "extension/shell.css",
+      "sha256": "75b986257869e3b97f70db0a5eb35456a0d90e95ea62e81f0e226a270f69285c"
+    }
+  ]
+}

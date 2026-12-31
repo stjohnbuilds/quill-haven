@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Quill Haven
+Exec=/usr/local/bin/quill-haven-launch
+X-GNOME-Autostart-enabled=true
+

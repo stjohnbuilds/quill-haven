@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Quill Haven
+Comment=Quill Haven distraction-free writing OS
+Exec=/usr/local/bin/quill-haven-launch
+Type=Application

@@ -1,0 +1,31 @@
+{
+  "URLBlocklist": [
+    "facebook.com",
+    "instagram.com",
+    "twitter.com",
+    "x.com",
+    "tiktok.com",
+    "reddit.com",
+    "snapchat.com",
+    "pinterest.com",
+    "tumblr.com",
+    "threads.net",
+    "netflix.com",
+    "twitch.tv",
+    "hulu.com",
+    "disneyplus.com",
+    "amazon.com",
+    "ebay.com",
+    "discord.com",
+    "9gag.com",
+    "imgur.com",
+    "buzzfeed.com"
+  ],
+  "LocalNetworkAccessRestrictionsTemporaryOptOut": true,
+  "DefaultBrowserSettingEnabled": false,
+  "IncognitoModeAvailability": 1,
+  "DeveloperToolsAvailability": 2,
+  "TranslateEnabled": false,
+  "PasswordManagerEnabled": false
+}
+
